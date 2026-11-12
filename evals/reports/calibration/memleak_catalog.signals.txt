@@ -1,0 +1,52 @@
+### memleak_catalog
+18:16:31
+  5xx ratio:
+    {"route": "/api/products/{product_id}"} = 0.035
+    {"route": "/api/products"} = 0.071
+    {"route": "/api/checkout"} = 0.078
+    {"route": "/api/orders"} = 0.000
+  p95 (s):
+    {"route": "/api/products"} = 1.985
+    {"route": "/api/products/{product_id}"} = 1.383
+    {"route": "/api/login"} = 0.023
+    {"route": "/api/checkout"} = 0.956
+    {"route": "/api/orders"} = 0.083
+  pool in use:
+    {"pool": "payment", "service": "payment"} = 4.000
+    {"pool": "checkout", "service": "checkout"} = 0.000
+    {"pool": "catalog", "service": "catalog"} = 0.000
+    {"pool": "auth", "service": "auth"} = 0.000
+  pool waiting:
+    {"pool": "payment", "service": "payment"} = 0.000
+    {"pool": "checkout", "service": "checkout"} = 0.000
+    {"pool": "catalog", "service": "catalog"} = 0.000
+    {"pool": "auth", "service": "auth"} = 0.000
+  cpu (cores):
+    {"workload": "checkout"} = 0.183
+    {"workload": "payment"} = 0.139
+    {"workload": "catalog"} = 0.184
+    {"workload": "auth"} = 0.110
+    {"workload": "gateway"} = 0.217
+    {"workload": "shop-db"} = 0.059
+    {"workload": "redis"} = 0.019
+  mem (MiB):
+    {"workload": "checkout"} = 69.922
+    {"workload": "payment"} = 67.820
+    {"workload": "catalog"} = 140.000
+    {"workload": "auth"} = 79.152
+    {"workload": "gateway"} = 72.012
+    {"workload": "shop-db"} = 77.871
+    {"workload": "redis"} = 8.879
+  restarts (5m):
+    {"workload": "catalog"} = 2.034
+  alerts:
+    {"alertname": "GatewayErrorRateHigh", "alertstate": "firing", "route": "/api/products", "severity": "critical", "slo": "availability"} = 1.000
+    {"alertname": "GatewayLatencyHigh", "alertstate": "firing", "route": "/api/products", "severity": "high", "slo": "latency"} = 1.000
+    {"alertname": "GatewayLatencyHigh", "alertstate": "firing", "route": "/api/products/{product_id}", "severity": "high", "slo": "latency"} = 1.000
+    {"alertname": "GatewayErrorRateHigh", "alertstate": "firing", "route": "/api/checkout", "severity": "critical", "slo": "availability"} = 1.000
+    {"alertname": "ContainerRestarting", "alertstate": "firing", "severity": "high", "workload": "catalog"} = 1.000
+### error logs (last 2m)
+{"status":"success","data":{"resultType":"matrix","result":[{"metric":{"service":"checkout"},"values":[[1794413760,"29"],[1794413820,"37"]]},{"metric":{"service":"gateway"},"values":[[1794413760,"70"],[1794413820,"83"]]}],"stats":{"summary":{"bytesProcessedPerSecond":5194251,"linesProcessedPerSecond":16532,"totalBytesProcessed":49642,"totalLinesProcessed":158,"execTime":0.009557103,"queueTime":0.000392118,"subqueries":0,"totalEntriesReturned":2,"splits":0,"shards":1,"totalPostFilterLines":158,"totalStructuredMetadataBytesProcessed":1264},"querier":{"store":{"totalChunksRef":0,"totalChunksDownl
+   checkout {"ts": "2026-11-11T16:16:03.261Z", "level": "error", "service": "checkout", "version": "2.1.0", "logger": "checkout", "msg": "price lookup failed", "trace_id": "3030eb83c37ef98be751fd21d6fa4be1", "span_id": "b34ef6a38ec8dc0d", "peer": "catalog", "error_type": 
+   gateway {"ts": "2026-11-11T16:16:03.289Z", "level": "warning", "service": "gateway", "version": "1.8.0", "logger": "gateway", "msg": "upstream request failed", "trace_id": "dd59e72d2e1d837bb2d1619471a1ee43", "span_id": "ede2269f56201dbd", "peer": "catalog", "error_typ
+   gateway {"ts": "2026-11-11T16:16:03.263Z", "level": "warning", "service": "gateway", "version": "1.8.0", "logger": "gateway", "msg": "upstream returned error", "trace_id": "3030eb83c37ef98be751fd21d6fa4be1", "span_id": "c4a6685cf7268e57", "peer": "checkout", "status":

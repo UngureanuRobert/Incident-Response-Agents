@@ -1,0 +1,14 @@
+╭───────────────────── Traceback (most recent call last) ──────────────────────╮
+│ /app/src/incident_agents/cli.py:133 in bench_run                                        │
+│                                                                              │
+│   130 │                                                                      │
+│   131 │   report = arun(run_cli(mode, planner, [c for c in cases.split(",")  │
+│       if c], repeats))                                                       │
+│   132 │   if output:                                                         │
+│ ❱ 133 │   │   with open(output, "w", encoding="utf-8") as fh:                │
+│   134 │   │   │   json.dump(report, fh, indent=2, default=str)               │
+│   135 │   typer.echo(json.dumps(report["summary"], indent=2, default=str))   │
+│   136 │   sys.exit(0 if report["summary"].get("gate_passed", True) else 1)   │
+╰──────────────────────────────────────────────────────────────────────────────╯
+FileNotFoundError: [Errno 2] No such file or directory: 'C:/Program 
+Files/Git/app/evals/reports/single-pool.json'

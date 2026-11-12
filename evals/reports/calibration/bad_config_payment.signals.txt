@@ -1,0 +1,51 @@
+### bad_config_payment
+02:50:26
+  5xx ratio:
+    {"route": "/api/products/{product_id}"} = 0.000
+    {"route": "/api/products"} = 0.000
+    {"route": "/api/checkout"} = 1.000
+    {"route": "/api/login"} = 0.000
+    {"route": "/api/orders"} = 0.000
+  p95 (s):
+    {"route": "/api/products"} = 0.024
+    {"route": "/api/login"} = 0.032
+    {"route": "/api/checkout"} = 2.947
+    {"route": "/api/orders"} = 0.039
+    {"route": "/api/products/{product_id}"} = 0.022
+  pool in use:
+    {"pool": "auth", "service": "auth"} = 0.000
+    {"pool": "checkout", "service": "checkout"} = 0.000
+    {"pool": "catalog", "service": "catalog"} = 0.000
+  pool waiting:
+    {"pool": "auth", "service": "auth"} = 0.000
+    {"pool": "checkout", "service": "checkout"} = 0.000
+    {"pool": "catalog", "service": "catalog"} = 0.000
+  cpu (cores):
+    {"workload": "auth"} = 0.082
+    {"workload": "payment"} = 0.008
+    {"workload": "gateway"} = 0.156
+    {"workload": "checkout"} = 0.128
+    {"workload": "catalog"} = 0.096
+    {"workload": "shop-db"} = 0.033
+    {"workload": "redis"} = 0.011
+  mem (MiB):
+    {"workload": "auth"} = 67.285
+    {"workload": "gateway"} = 78.160
+    {"workload": "checkout"} = 88.883
+    {"workload": "catalog"} = 73.555
+    {"workload": "shop-db"} = 75.250
+    {"workload": "redis"} = 7.691
+  restarts (5m):
+    {"workload": "auth"} = 9.024
+    {"workload": "payment"} = 9.024
+  alerts:
+    {"alertname": "GatewayErrorRateHigh", "alertstate": "firing", "route": "/api/checkout", "severity": "critical", "slo": "availability"} = 1.000
+    {"alertname": "GatewayLatencyHigh", "alertstate": "firing", "route": "/api/checkout", "severity": "high", "slo": "latency"} = 1.000
+    {"alertname": "ContainerRestarting", "alertstate": "firing", "severity": "high", "workload": "payment"} = 1.000
+    {"alertname": "LabServiceDown", "alertstate": "firing", "service": "payment", "severity": "critical"} = 1.000
+### error logs (last 2m)
+{"status":"success","data":{"resultType":"matrix","result":[{"metric":{"service":"checkout"},"values":[[1794358200,"234"],[1794358260,"378"]]},{"metric":{"service":"gateway"},"values":[[1794358200,"276"],[1794358260,"377"]]},{"metric":{"service":"payment"},"values":[[1794358200,"9"],[1794358260,"10"]]}],"stats":{"summary":{"bytesProcessedPerSecond":58785304,"linesProcessedPerSecond":175305,"totalBytesProcessed":490589,"totalLinesProcessed":1463,"execTime":0.008345436,"queueTime":0.000328477,"subqueries":0,"totalEntriesReturned":3,"splits":0,"shards":1,"totalPostFilterLines":1463,"totalStructur
+   checkout {"ts": "2026-11-11T00:50:26.587Z", "level": "error", "service": "checkout", "version": "2.1.0", "logger": "checkout", "msg": "payment call failed", "trace_id": "d56f3ee797af41c18399e1a3011ac006", "span_id": "144bb1565e20c711", "peer": "payment", "error_type": 
+   checkout {"ts": "2026-11-11T00:50:25.962Z", "level": "error", "service": "checkout", "version": "2.1.0", "logger": "checkout", "msg": "payment call failed", "trace_id": "9ec10d6a48b75dc2eba79d2f360b73a6", "span_id": "13aae815b2929838", "peer": "payment", "error_type": 
+   gateway {"ts": "2026-11-11T00:50:25.969Z", "level": "warning", "service": "gateway", "version": "1.8.0", "logger": "gateway", "msg": "upstream returned error", "trace_id": "9ec10d6a48b75dc2eba79d2f360b73a6", "span_id": "c730533bbeb05be3", "peer": "checkout", "status":
+   gateway {"ts": "2026-11-11T00:50:25.844Z", "level": "warning", "service": "gateway", "version": "1.8.0", "logger": "gateway", "msg": "upstream returned error", "trace_id": "46613bcbcb50d97e71e8ad1721926610", "span_id": "e6def0687e2b4da0", "peer": "checkout", "status":

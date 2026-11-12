@@ -1,0 +1,89 @@
+// Grafana Alloy: container logs -> Loki, OTLP traces -> Tempo.
+
+// ----------------------------------------------------------------- logs
+discovery.docker "containers" {
+  host             = "unix:///var/run/docker.sock"
+  refresh_interval = "5s"
+  filter {
+    name   = "label"
+    values = ["incident-agents.env"]
+  }
+}
+
+discovery.relabel "containers" {
+  targets = discovery.docker.containers.targets
+
+  rule {
+    source_labels = ["__meta_docker_container_label_incident_agents_service"]
+    target_label  = "service"
+  }
+  rule {
+    source_labels = ["__meta_docker_container_label_incident_agents_env"]
+    target_label  = "env"
+  }
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(.*)"
+    target_label  = "container"
+  }
+}
+
+loki.source.docker "containers" {
+  host             = "unix:///var/run/docker.sock"
+  targets          = discovery.relabel.containers.output
+  forward_to       = [loki.process.levels.receiver]
+  refresh_interval = "5s"
+}
+
+loki.process "levels" {
+  // JSON logs from our services carry a "level" field.
+  stage.json {
+    expressions = { level = "level" }
+  }
+  // PostgreSQL / Redis plain-text logs: extract the severity keyword.
+  stage.regex {
+    expression = "\\s(?P<pglevel>FATAL|ERROR|WARNING|PANIC|LOG):\\s"
+  }
+  stage.template {
+    source   = "level"
+    template = "{{ if .level }}{{ .level }}{{ else if .pglevel }}{{ ToLower .pglevel }}{{ else }}info{{ end }}"
+  }
+  stage.labels {
+    values = { level = "" }
+  }
+  forward_to = [loki.write.local.receiver]
+}
+
+loki.write "local" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}
+
+// ----------------------------------------------------------------- traces
+otelcol.receiver.otlp "default" {
+  grpc {
+    endpoint = "0.0.0.0:4317"
+  }
+  http {
+    endpoint = "0.0.0.0:4318"
+  }
+  output {
+    traces = [otelcol.processor.batch.default.input]
+  }
+}
+
+otelcol.processor.batch "default" {
+  output {
+    traces = [otelcol.exporter.otlp.tempo.input]
+  }
+}
+
+otelcol.exporter.otlp "tempo" {
+  client {
+    endpoint = "tempo:4317"
+    tls {
+      insecure = true
+    }
+  }
+}

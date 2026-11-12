@@ -1,0 +1,191 @@
+# Observability stack for the Kubernetes variant (same configs as Docker Compose, in-cluster addresses).
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: prometheus, labels: {app.kubernetes.io/name: prometheus}}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app.kubernetes.io/name: prometheus}}
+  template:
+    metadata: {labels: {app.kubernetes.io/name: prometheus}}
+    spec:
+      containers:
+        - name: prometheus
+          image: prom/prometheus:v3.2.1
+          args: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.path=/prometheus", "--storage.tsdb.retention.time=3d",
+                 "--web.enable-remote-write-receiver", "--web.enable-lifecycle", "--enable-feature=exemplar-storage"]
+          ports: [{containerPort: 9090, name: http}]
+          volumeMounts:
+            - {name: config, mountPath: /etc/prometheus/prometheus.yml, subPath: prometheus.yml}
+            - {name: rules, mountPath: /etc/prometheus/rules}
+            - {name: data, mountPath: /prometheus}
+          resources: {requests: {cpu: 100m, memory: 256Mi}, limits: {cpu: "1", memory: 768Mi}}
+      volumes:
+        - {name: config, configMap: {name: prometheus-config}}
+        - {name: rules, configMap: {name: prometheus-rules}}
+        - {name: data, emptyDir: {}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: prometheus}
+spec: {selector: {app.kubernetes.io/name: prometheus}, ports: [{name: http, port: 9090, targetPort: http}]}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: alertmanager, labels: {app.kubernetes.io/name: alertmanager}}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app.kubernetes.io/name: alertmanager}}
+  template:
+    metadata: {labels: {app.kubernetes.io/name: alertmanager}}
+    spec:
+      containers:
+        - name: alertmanager
+          image: prom/alertmanager:v0.28.1
+          command: ["/bin/sh", "-c"]
+          args: ['sed "s/__INCIDENT_AGENTS_WEBHOOK_TOKEN__/$INCIDENT_AGENTS_WEBHOOK_TOKEN/" /config/alertmanager.yml.tmpl > /tmp/am.yml && exec /bin/alertmanager --config.file=/tmp/am.yml --storage.path=/alertmanager']
+          env: [{name: INCIDENT_AGENTS_WEBHOOK_TOKEN, valueFrom: {secretKeyRef: {name: observability-secrets, key: INCIDENT_AGENTS_WEBHOOK_TOKEN}}}]
+          ports: [{containerPort: 9093, name: http}]
+          volumeMounts: [{name: config, mountPath: /config}, {name: data, mountPath: /alertmanager}]
+          resources: {limits: {cpu: 200m, memory: 64Mi}}
+      volumes:
+        - {name: config, configMap: {name: alertmanager-config}}
+        - {name: data, emptyDir: {}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: alertmanager}
+spec: {selector: {app.kubernetes.io/name: alertmanager}, ports: [{name: http, port: 9093, targetPort: http}]}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: loki, labels: {app.kubernetes.io/name: loki}}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app.kubernetes.io/name: loki}}
+  template:
+    metadata: {labels: {app.kubernetes.io/name: loki}}
+    spec:
+      securityContext: {fsGroup: 10001}
+      containers:
+        - name: loki
+          image: grafana/loki:3.4.2
+          args: ["-config.file=/etc/loki/loki.yml"]
+          ports: [{containerPort: 3100, name: http}]
+          volumeMounts: [{name: config, mountPath: /etc/loki}, {name: data, mountPath: /loki}]
+          resources: {requests: {cpu: 100m, memory: 128Mi}, limits: {cpu: "1", memory: 512Mi}}
+      volumes:
+        - {name: config, configMap: {name: loki-config}}
+        - {name: data, emptyDir: {}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: loki}
+spec: {selector: {app.kubernetes.io/name: loki}, ports: [{name: http, port: 3100, targetPort: http}]}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: tempo, labels: {app.kubernetes.io/name: tempo}}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app.kubernetes.io/name: tempo}}
+  template:
+    metadata: {labels: {app.kubernetes.io/name: tempo}}
+    spec:
+      securityContext: {runAsUser: 0}
+      containers:
+        - name: tempo
+          image: grafana/tempo:2.7.2
+          args: ["-config.file=/etc/tempo/tempo.yml"]
+          ports: [{containerPort: 3200, name: http}, {containerPort: 4317, name: otlp}]
+          volumeMounts: [{name: config, mountPath: /etc/tempo}, {name: data, mountPath: /var/tempo}]
+          resources: {requests: {cpu: 100m, memory: 256Mi}, limits: {cpu: "1", memory: 768Mi}}
+      volumes:
+        - {name: config, configMap: {name: tempo-config}}
+        - {name: data, emptyDir: {}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: tempo}
+spec:
+  selector: {app.kubernetes.io/name: tempo}
+  ports: [{name: http, port: 3200, targetPort: http}, {name: otlp, port: 4317, targetPort: otlp}]
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: alloy}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata: {name: incident-agents-alloy}
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "pods/log", "namespaces"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata: {name: incident-agents-alloy}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: incident-agents-alloy}
+subjects: [{kind: ServiceAccount, name: alloy, namespace: incident-agents-observability}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: alloy, labels: {app.kubernetes.io/name: alloy}}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app.kubernetes.io/name: alloy}}
+  template:
+    metadata: {labels: {app.kubernetes.io/name: alloy}}
+    spec:
+      serviceAccountName: alloy
+      containers:
+        - name: alloy
+          image: grafana/alloy:v1.7.5
+          args: ["run", "--server.http.listen-addr=0.0.0.0:12345", "--storage.path=/var/lib/alloy/data", "/etc/alloy/config.alloy"]
+          ports: [{containerPort: 12345, name: http}, {containerPort: 4317, name: otlp}]
+          volumeMounts: [{name: config, mountPath: /etc/alloy}]
+          resources: {requests: {cpu: 50m, memory: 128Mi}, limits: {cpu: 500m, memory: 384Mi}}
+      volumes:
+        - {name: config, configMap: {name: alloy-config}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: alloy}
+spec:
+  selector: {app.kubernetes.io/name: alloy}
+  ports: [{name: http, port: 12345, targetPort: http}, {name: otlp, port: 4317, targetPort: otlp}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: grafana, labels: {app.kubernetes.io/name: grafana}}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app.kubernetes.io/name: grafana}}
+  template:
+    metadata: {labels: {app.kubernetes.io/name: grafana}}
+    spec:
+      containers:
+        - name: grafana
+          image: grafana/grafana:11.5.2
+          env:
+            - {name: GF_AUTH_ANONYMOUS_ENABLED, value: "true"}
+            - {name: GF_AUTH_ANONYMOUS_ORG_ROLE, value: Viewer}
+            - {name: GF_ANALYTICS_REPORTING_ENABLED, value: "false"}
+          ports: [{containerPort: 3000, name: http}]
+          volumeMounts:
+            - {name: datasources, mountPath: /etc/grafana/provisioning/datasources}
+            - {name: providers, mountPath: /etc/grafana/provisioning/dashboards}
+            - {name: dashboards, mountPath: /var/lib/grafana/dashboards}
+          resources: {requests: {cpu: 50m, memory: 128Mi}, limits: {cpu: 500m, memory: 256Mi}}
+      volumes:
+        - {name: datasources, configMap: {name: grafana-datasources}}
+        - {name: providers, configMap: {name: grafana-dashboard-providers}}
+        - {name: dashboards, configMap: {name: grafana-dashboards}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: grafana}
+spec: {selector: {app.kubernetes.io/name: grafana}, ports: [{name: http, port: 3000, targetPort: http}]}

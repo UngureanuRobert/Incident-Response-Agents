@@ -1,0 +1,52 @@
+### expired_api_key
+03:26:36
+  5xx ratio:
+    {"route": "/api/products/{product_id}"} = 0.000
+    {"route": "/api/products"} = 0.000
+    {"route": "/api/checkout"} = 1.000
+    {"route": "/api/login"} = 0.000
+    {"route": "/api/orders"} = 0.000
+  p95 (s):
+    {"route": "/api/products"} = 0.022
+    {"route": "/api/login"} = 0.024
+    {"route": "/api/checkout"} = 0.092
+    {"route": "/api/orders"} = 0.024
+    {"route": "/api/products/{product_id}"} = 0.038
+  pool in use:
+    {"pool": "auth", "service": "auth"} = 0.000
+    {"pool": "payment", "service": "payment"} = 0.000
+    {"pool": "checkout", "service": "checkout"} = 0.000
+    {"pool": "catalog", "service": "catalog"} = 0.000
+  pool waiting:
+    {"pool": "auth", "service": "auth"} = 0.000
+    {"pool": "payment", "service": "payment"} = 0.000
+    {"pool": "checkout", "service": "checkout"} = 0.000
+    {"pool": "catalog", "service": "catalog"} = 0.000
+  cpu (cores):
+    {"workload": "auth"} = 0.071
+    {"workload": "payment"} = 0.087
+    {"workload": "gateway"} = 0.139
+    {"workload": "checkout"} = 0.117
+    {"workload": "catalog"} = 0.097
+    {"workload": "shop-db"} = 0.040
+    {"workload": "redis"} = 0.013
+  mem (MiB):
+    {"workload": "auth"} = 67.035
+    {"workload": "payment"} = 77.844
+    {"workload": "gateway"} = 96.836
+    {"workload": "checkout"} = 70.203
+    {"workload": "catalog"} = 68.188
+    {"workload": "shop-db"} = 409.812
+    {"workload": "redis"} = 4.637
+  restarts (5m):
+    {"workload": "redis"} = 1.002
+  alerts:
+    {"alertname": "GatewayErrorRateHigh", "alertstate": "firing", "route": "/api/checkout", "severity": "critical", "slo": "availability"} = 1.000
+### error logs (last 2m)
+{"status":"success","data":{"resultType":"matrix","result":[{"metric":{"service":"checkout"},"values":[[1794360360,"322"],[1794360420,"397"]]},{"metric":{"service":"gateway"},"values":[[1794360360,"322"],[1794360420,"397"]]},{"metric":{"service":"payment"},"values":[[1794360360,"334"],[1794360420,"397"]]}],"stats":{"summary":{"bytesProcessedPerSecond":64456148,"linesProcessedPerSecond":187486,"totalBytesProcessed":612293,"totalLinesProcessed":1781,"execTime":0.009499373,"queueTime":0.000447007,"subqueries":0,"totalEntriesReturned":3,"splits":0,"shards":1,"totalPostFilterLines":1781,"totalStruc
+   checkout {"ts": "2026-11-11T01:26:35.395Z", "level": "error", "service": "checkout", "version": "2.1.0", "logger": "checkout", "msg": "payment call failed", "trace_id": "d676abbfae2dbba95f17f5b1b3ca2505", "span_id": "0147d0bfe5a935df", "peer": "payment", "error_type": 
+   checkout {"ts": "2026-11-11T01:26:35.245Z", "level": "error", "service": "checkout", "version": "2.1.0", "logger": "checkout", "msg": "payment call failed", "trace_id": "554dba53d10521383f5b753167b03422", "span_id": "9e6721720d26d94a", "peer": "payment", "error_type": 
+   gateway {"ts": "2026-11-11T01:26:35.399Z", "level": "warning", "service": "gateway", "version": "1.8.0", "logger": "gateway", "msg": "upstream returned error", "trace_id": "d676abbfae2dbba95f17f5b1b3ca2505", "span_id": "be9e22a1a92a6792", "peer": "checkout", "status":
+   gateway {"ts": "2026-11-11T01:26:35.249Z", "level": "warning", "service": "gateway", "version": "1.8.0", "logger": "gateway", "msg": "upstream returned error", "trace_id": "554dba53d10521383f5b753167b03422", "span_id": "c10cd455859bf70f", "peer": "checkout", "status":
+   payment {"ts": "2026-11-11T01:26:35.394Z", "level": "error", "service": "payment", "version": "2.3.0", "logger": "payment", "msg": "payment provider rejected charge", "trace_id": "d676abbfae2dbba95f17f5b1b3ca2505", "span_id": "830495e74b164fb0", "peer": "bank-gateway"
+   payment {"ts": "2026-11-11T01:26:35.244Z", "level": "error", "service": "payment", "version": "2.3.0", "logger": "payment", "msg": "payment provider rejected charge", "trace_id": "554dba53d10521383f5b753167b03422", "span_id": "8387fc70902c24c7", "peer": "bank-gateway"

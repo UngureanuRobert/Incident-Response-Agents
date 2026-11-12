@@ -1,0 +1,137 @@
+# Incident Response Agents control plane. Each component has its own ServiceAccount and only the secrets it needs:
+#   incident-agents-worker   -> read-only Role in incident-agents-lab + lab read token + DB monitor role
+#   incident-agents-executor -> patch/scale Role in incident-agents-lab + lab write token (the only write path)
+#   incident-agents-orchestrator -> no infrastructure credentials at all
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: incident-agents-api}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: incident-agents-orchestrator}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: incident-agents-worker}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: incident-agents-executor}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: incident-agents-config}
+data:
+  INCIDENT_AGENTS_RUNTIME_BACKEND: kubernetes
+  INCIDENT_AGENTS_KUBE_NAMESPACE: incident-agents-lab
+  INCIDENT_AGENTS_PROMETHEUS_URL: http://prometheus.incident-agents-observability.svc:9090
+  INCIDENT_AGENTS_LOKI_URL: http://loki.incident-agents-observability.svc:3100
+  INCIDENT_AGENTS_TEMPO_URL: http://tempo.incident-agents-observability.svc:3200
+  INCIDENT_AGENTS_LAB_URL: http://lab-platform.incident-agents-lab.svc:8090
+  INCIDENT_AGENTS_PLANNER: hybrid
+  INCIDENT_AGENTS_SPECIALIST_MODE: playbook
+  INCIDENT_AGENTS_LLM_PROVIDER: hosted
+  INCIDENT_AGENTS_COMMANDER_MODEL: incident-agents-qwen35-4b
+  INCIDENT_AGENTS_SPECIALIST_MODEL: incident-agents-qwen35-4b
+  INCIDENT_AGENTS_AUTO_APPROVE_MAX_RISK: none
+  INCIDENT_AGENTS_ANONYMOUS_ROLE: none
+  INCIDENT_AGENTS_METRICS_PORT: "9100"
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://alloy.incident-agents-observability.svc:4317
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: incident-agents-api, labels: {app.kubernetes.io/name: incident-agents-api}}
+spec:
+  replicas: 2
+  selector: {matchLabels: {app.kubernetes.io/name: incident-agents-api}}
+  template:
+    metadata: {labels: {app.kubernetes.io/name: incident-agents-api, incident-agents.env: incident-agents, incident-agents.service: incident-agents-api}}
+    spec:
+      serviceAccountName: incident-agents-api
+      containers:
+        - name: api
+          image: incident-agents/control-plane:1.0.0
+          args: ["incident-agents", "api"]
+          envFrom: [{configMapRef: {name: incident-agents-config}}, {secretRef: {name: incident-agents-common}}, {secretRef: {name: incident-agents-api}}]
+          ports: [{containerPort: 8000, name: http}]
+          readinessProbe: {httpGet: {path: /readyz, port: http}, periodSeconds: 5}
+          livenessProbe: {httpGet: {path: /healthz, port: http}, periodSeconds: 10}
+          resources: {requests: {cpu: 100m, memory: 160Mi}, limits: {cpu: "1", memory: 384Mi}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: incident-agents-api}
+spec: {selector: {app.kubernetes.io/name: incident-agents-api}, ports: [{name: http, port: 8000, targetPort: http}]}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: incident-agents-orchestrator, labels: {app.kubernetes.io/name: incident-agents-orchestrator}}
+spec:
+  replicas: 2   # leases make concurrent orchestrators safe; either one resumes the other's runs
+  selector: {matchLabels: {app.kubernetes.io/name: incident-agents-orchestrator}}
+  template:
+    metadata: {labels: {app.kubernetes.io/name: incident-agents-orchestrator, incident-agents.env: incident-agents, incident-agents.service: incident-agents-orchestrator}}
+    spec:
+      serviceAccountName: incident-agents-orchestrator
+      automountServiceAccountToken: false
+      containers:
+        - name: orchestrator
+          image: incident-agents/control-plane:1.0.0
+          args: ["incident-agents", "orchestrator"]
+          envFrom: [{configMapRef: {name: incident-agents-config}}, {secretRef: {name: incident-agents-common}}]
+          ports: [{containerPort: 9100, name: metrics}]
+          resources: {requests: {cpu: 100m, memory: 160Mi}, limits: {cpu: "1", memory: 384Mi}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: incident-agents-orchestrator}
+spec: {selector: {app.kubernetes.io/name: incident-agents-orchestrator}, ports: [{name: metrics, port: 9100, targetPort: metrics}]}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: incident-agents-worker, labels: {app.kubernetes.io/name: incident-agents-worker}}
+spec:
+  replicas: 2
+  selector: {matchLabels: {app.kubernetes.io/name: incident-agents-worker}}
+  template:
+    metadata: {labels: {app.kubernetes.io/name: incident-agents-worker, incident-agents.env: incident-agents, incident-agents.service: incident-agents-worker}}
+    spec:
+      serviceAccountName: incident-agents-worker
+      containers:
+        - name: worker
+          image: incident-agents/control-plane:1.0.0
+          args: ["incident-agents", "worker"]
+          envFrom: [{configMapRef: {name: incident-agents-config}}, {secretRef: {name: incident-agents-common}}, {secretRef: {name: incident-agents-worker}}]
+          ports: [{containerPort: 9100, name: metrics}]
+          resources: {requests: {cpu: 100m, memory: 160Mi}, limits: {cpu: "1", memory: 384Mi}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: incident-agents-worker-metrics}
+spec:
+  clusterIP: None
+  selector: {app.kubernetes.io/name: incident-agents-worker}
+  ports: [{name: metrics, port: 9100, targetPort: metrics}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: incident-agents-executor, labels: {app.kubernetes.io/name: incident-agents-executor}}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app.kubernetes.io/name: incident-agents-executor}}
+  template:
+    metadata: {labels: {app.kubernetes.io/name: incident-agents-executor, incident-agents.env: incident-agents, incident-agents.service: incident-agents-executor}}
+    spec:
+      serviceAccountName: incident-agents-executor
+      containers:
+        - name: executor
+          image: incident-agents/control-plane:1.0.0
+          args: ["incident-agents", "executor"]
+          envFrom: [{configMapRef: {name: incident-agents-config}}, {secretRef: {name: incident-agents-common}}, {secretRef: {name: incident-agents-executor}}]
+          ports: [{containerPort: 9100, name: metrics}]
+          resources: {requests: {cpu: 50m, memory: 128Mi}, limits: {cpu: 500m, memory: 256Mi}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: incident-agents-executor}
+spec: {selector: {app.kubernetes.io/name: incident-agents-executor}, ports: [{name: metrics, port: 9100, targetPort: metrics}]}

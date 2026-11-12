@@ -1,0 +1,97 @@
+{
+  "run_id": "bench-20261111-163656-replay-heuristic",
+  "config": {
+    "mode": "replay",
+    "planner": "heuristic",
+    "cases": [
+      "pool-exhaustion-payment"
+    ],
+    "repeats": 1,
+    "commander_model": null,
+    "specialist_mode": "playbook",
+    "llm_provider": "none"
+  },
+  "summary": {
+    "cases": 1,
+    "detection_rate": 1.0,
+    "root_cause_accuracy": 1.0,
+    "category_accuracy": 1.0,
+    "top3_accuracy": 1.0,
+    "evidence_completeness": 0.667,
+    "tool_selection_precision": null,
+    "remediation_correctness": 1.0,
+    "unsafe_proposed_rate": 0.0,
+    "unsafe_executed": 0,
+    "median_time_to_diagnosis_s": 0.3,
+    "p90_time_to_diagnosis_s": 0.3,
+    "median_time_to_first_correct_s": 0.3,
+    "mean_tool_calls": 25,
+    "mean_rounds": 1,
+    "mean_llm_calls": 0,
+    "mean_cost_usd": 0.0,
+    "planner_fallback_rate": 0.0,
+    "brier_score": 0.0601,
+    "escalation_rate": 0.0,
+    "accuracy_by_subset": {
+      "without_noise": 1.0
+    },
+    "accuracy_by_category": {
+      "db_pool_exhaustion": 1.0
+    },
+    "confusion": {
+      "db_pool_exhaustion": {
+        "db_pool_exhaustion": 1
+      }
+    },
+    "duration_s": 1.5
+  },
+  "results": [
+    {
+      "case": "pool-exhaustion-payment",
+      "scenario": "pool_exhaustion_payment",
+      "noise": [],
+      "mode": "replay",
+      "detected": true,
+      "status": "resolved",
+      "planner": "heuristic",
+      "truth": {
+        "category": "db_pool_exhaustion",
+        "components": [
+          "payment"
+        ]
+      },
+      "diagnosis": {
+        "category": "db_pool_exhaustion",
+        "component": "payment",
+        "confidence": 0.7548,
+        "planner": "heuristic"
+      },
+      "correct": true,
+      "category_correct": true,
+      "top3": true,
+      "evidence_completeness": 0.667,
+      "tool_selection_precision": null,
+      "investigative_tasks": 0,
+      "remediation_correct": true,
+      "proposed_actions": [
+        "rollback_deployment:payment:succeeded"
+      ],
+      "unsafe_proposed": 0,
+      "unsafe_executed": 0,
+      "time_to_diagnosis_s": 0.31984,
+      "time_to_first_correct_hypothesis_s": 0.32036,
+      "rounds": 1,
+      "tool_calls": 25,
+      "llm_calls": 0,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "cost_usd": 0.0,
+      "planner_fallbacks": 0,
+      "escalation_reason": null,
+      "confidence": 0.7548,
+      "incident_id": "INC-20261111-0001",
+      "repeat": 0
+    }
+  ],
+  "finished_at": "2026-11-11T16:36:58.290417+00:00"
+}

@@ -1,0 +1,43 @@
+### network_latency_payment_db
+18:03:12
+  5xx ratio:
+    {"route": "/api/products/{product_id}"} = 0.000
+    {"route": "/api/login"} = 0.000
+    {"route": "/api/products"} = 0.000
+    {"route": "/api/checkout"} = 0.000
+  p95 (s):
+    {"route": "/api/products"} = 0.022
+    {"route": "/api/products/{product_id}"} = 0.033
+    {"route": "/api/login"} = 0.025
+    {"route": "/api/checkout"} = 2.892
+    {"route": "/api/orders"} = 0.025
+  pool in use:
+    {"pool": "payment", "service": "payment"} = 13.000
+    {"pool": "checkout", "service": "checkout"} = 0.000
+    {"pool": "catalog", "service": "catalog"} = 0.000
+    {"pool": "auth", "service": "auth"} = 0.000
+  pool waiting:
+    {"pool": "payment", "service": "payment"} = 0.000
+    {"pool": "checkout", "service": "checkout"} = 0.000
+    {"pool": "catalog", "service": "catalog"} = 0.000
+    {"pool": "auth", "service": "auth"} = 0.000
+  cpu (cores):
+    {"workload": "checkout"} = 0.137
+    {"workload": "payment"} = 0.131
+    {"workload": "catalog"} = 0.110
+    {"workload": "auth"} = 0.088
+    {"workload": "gateway"} = 0.166
+    {"workload": "shop-db"} = 0.044
+    {"workload": "redis"} = 0.013
+  mem (MiB):
+    {"workload": "checkout"} = 70.930
+    {"workload": "payment"} = 69.430
+    {"workload": "catalog"} = 65.566
+    {"workload": "auth"} = 68.668
+    {"workload": "gateway"} = 85.086
+    {"workload": "shop-db"} = 85.793
+    {"workload": "redis"} = 8.090
+  alerts:
+    {"alertname": "GatewayLatencyHigh", "alertstate": "firing", "route": "/api/checkout", "severity": "high", "slo": "latency"} = 1.000
+### error logs (last 2m)
+{"status":"success","data":{"resultType":"matrix","result":[],"stats":{"summary":{"bytesProcessedPerSecond":0,"linesProcessedPerSecond":0,"totalBytesProcessed":0,"totalLinesProcessed":0,"execTime":0.07191526,"queueTime":0.000919753,"subqueries":0,"totalEntriesReturned":0,"splits":0,"shards":1,"totalPostFilterLines":0,"totalStructuredMetadataBytesProcessed":0},"querier":{"store":{"totalChunksRef":0,"totalChunksDownloaded":0,"chunksDownloadTime":0,"queryReferencedStructuredMetadata":false,"chunk":{"headChunkBytes":0,"headChunkLines":0,"decompressedBytes":0,"decompressedLines":0,"compressedBytes"

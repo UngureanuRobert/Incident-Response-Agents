@@ -1,0 +1,74 @@
+# Symptom-based alerts on the investigated environment. They describe what users feel
+# (errors, latency, availability) - finding the cause is the agents' job.
+groups:
+  - name: lab-slo
+    rules:
+      - record: route:gateway_requests:rate1m
+        expr: sum by (route) (rate(http_server_requests_total{service="gateway", route=~"/api/.*"}[1m]))
+      - record: route:gateway_errors:rate1m
+        expr: sum by (route) (rate(http_server_requests_total{service="gateway", route=~"/api/.*", status=~"5.."}[1m]))
+      - record: route:gateway_latency_p95:1m
+        expr: histogram_quantile(0.95, sum by (le, route) (rate(http_server_duration_seconds_bucket{service="gateway", route=~"/api/.*"}[1m])))
+
+      - alert: GatewayErrorRateHigh
+        expr: (route:gateway_errors:rate1m / clamp_min(route:gateway_requests:rate1m, 0.01)) > 0.05 and route:gateway_requests:rate1m > 0.2
+        for: 20s
+        labels:
+          severity: critical
+          env: lab
+          slo: availability
+        annotations:
+          summary: "5xx ratio on {{ $labels.route }} is {{ $value | humanizePercentage }}"
+          description: "More than 5% of requests to {{ $labels.route }} fail with 5xx at the gateway."
+
+      - alert: GatewayLatencyHigh
+        expr: |
+          (route:gateway_latency_p95:1m{route=~"/api/products.*"} > 0.5)
+          or (route:gateway_latency_p95:1m{route="/api/login"} > 0.6)
+          or (route:gateway_latency_p95:1m{route="/api/checkout"} > 1.8)
+          or (route:gateway_latency_p95:1m{route="/api/orders"} > 0.3)
+        for: 30s
+        labels:
+          severity: high
+          env: lab
+          slo: latency
+        annotations:
+          summary: "p95 latency on {{ $labels.route }} is {{ $value | humanizeDuration }}"
+          description: "Gateway p95 latency for {{ $labels.route }} is above its SLO threshold."
+
+      - alert: GatewayTrafficRejected
+        expr: sum(rate(http_server_requests_total{service="gateway", status="429"}[1m])) > 1
+        for: 30s
+        labels:
+          severity: medium
+          env: lab
+        annotations:
+          summary: "Gateway is rejecting {{ $value | humanize }} req/s with 429"
+
+  - name: lab-runtime
+    rules:
+      - alert: LabServiceDown
+        expr: up{job="lab-services"} == 0
+        for: 15s
+        labels:
+          severity: critical
+          env: lab
+        annotations:
+          summary: "{{ $labels.service }} is not answering metric scrapes"
+
+      - alert: ContainerRestarting
+        expr: increase(container_restarts_total[3m]) >= 2
+        labels:
+          severity: high
+          env: lab
+        annotations:
+          summary: "{{ $labels.workload }} restarted {{ $value | humanize }} times in 3 minutes"
+
+      - alert: DatastoreDown
+        expr: (redis_up == 0) or (pg_up == 0)
+        for: 15s
+        labels:
+          severity: critical
+          env: lab
+        annotations:
+          summary: "datastore {{ $labels.service }} is down"

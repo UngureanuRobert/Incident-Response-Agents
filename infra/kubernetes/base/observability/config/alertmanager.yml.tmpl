@@ -1,0 +1,23 @@
+global:
+  resolve_timeout: 2m
+
+route:
+  receiver: incident-agents
+  group_by: ["alertname", "route", "service", "workload"]
+  group_wait: 5s
+  group_interval: 20s
+  repeat_interval: 30m
+  routes:
+    - receiver: incident-agents
+      matchers: ['env="lab"']
+
+receivers:
+  - name: incident-agents
+    webhook_configs:
+      - url: "http://incident-agents-api.incident_agents.svc:8000/v1/webhooks/alertmanager"
+        send_resolved: true
+        max_alerts: 50
+        http_config:
+          authorization:
+            type: Bearer
+            credentials: "__INCIDENT_AGENTS_WEBHOOK_TOKEN__"

@@ -1,0 +1,116 @@
+# Fault injection catalogue (Docker runtime). Injection steps only: ground truth lives in
+# evals/cases/*.yaml so nothing here can leak into what agents see.
+scenarios:
+  bad_config_auth:
+    title: "auth 1.4.1 deployed with a wrong signing-key path"
+    steps:
+      - {action: deploy, workload: auth, version: "1.4.1"}
+  bad_config_payment:
+    title: "payment 2.3.2 deployed with an unparsable provider timeout"
+    steps:
+      - {action: deploy, workload: payment, version: "2.3.2"}
+  pool_exhaustion_payment:
+    title: "payment 2.3.1 shrinks the DB pool from 20 to 2"
+    steps:
+      - {action: deploy, workload: payment, version: "2.3.1"}
+  conn_leak_payment:
+    title: "payment 2.5.0 leaks a DB connection on every provider decline"
+    steps:
+      - {action: deploy, workload: payment, version: "2.5.0"}
+  lock_contention_inventory:
+    title: "inventory-reconcile batch job holds row locks on inventory"
+    steps:
+      - action: job
+        name: inventory-reconcile
+        actor: cron
+        sql: "BEGIN; UPDATE inventory SET updated_at = now() WHERE product_id % 3 <> 0; SELECT pg_sleep(1800); COMMIT;"
+  missing_index_orders:
+    title: "migration 0042 drops idx_orders_customer"
+    steps:
+      - action: migration
+        id: 42
+        name: "0042_drop_redundant_orders_customer_index"
+        drop_index: idx_orders_customer
+        statement: "DROP INDEX CONCURRENTLY idx_orders_customer"
+        actor: "release-pipeline"
+  memleak_catalog:
+    title: "catalog 3.2.0 response cache grows without bound"
+    steps:
+      - {action: deploy, workload: catalog, version: "3.2.0"}
+  memleak_auth:
+    title: "auth 1.5.0 session cache grows without bound"
+    steps:
+      - {action: deploy, workload: auth, version: "1.5.0"}
+  cpu_regression_catalog:
+    title: "catalog 3.3.0 quadratic ranking"
+    steps:
+      - {action: deploy, workload: catalog, version: "3.3.0"}
+  traffic_surge_catalog:
+    title: "scraper client floods uncached product searches"
+    steps:
+      - action: loadgen
+        overlays: [{type: surge, client_id: bot-7731, rps: 150}]
+  dependency_down_catalog:
+    title: "catalog-service stopped"
+    steps:
+      - {action: stop, workload: catalog}
+  dependency_down_auth:
+    title: "auth-service stopped"
+    steps:
+      - {action: stop, workload: auth}
+  bad_release_payment:
+    title: "payment 2.4.0 drops EUR from FX table"
+    steps:
+      - {action: deploy, workload: payment, version: "2.4.0"}
+  bad_release_checkout:
+    title: "checkout 2.2.0 crashes on explicit null promo codes"
+    steps:
+      - {action: deploy, workload: checkout, version: "2.2.0"}
+  dns_checkout_payment:
+    title: "checkout 2.1.1 points at a non-existent payments host"
+    steps:
+      - {action: deploy, workload: checkout, version: "2.1.1"}
+  redis_outage:
+    title: "redis stopped"
+    steps:
+      - {action: stop, workload: redis}
+  expired_db_credential:
+    title: "payment DB password rotated without updating the consumer"
+    steps:
+      - {action: rotate_db_password, secret: payment-db-password, actor: secret-rotation-job}
+  expired_api_key:
+    title: "bank-gateway API key expired"
+    steps:
+      - {action: expire_api_key, secret: bank-api-key}
+  network_latency_payment_db:
+    title: "+350ms network latency on the payment -> database path"
+    steps:
+      - {action: toxic, proxy: shopdb_payment, latency_ms: 350, jitter_ms: 40}
+  provider_latency:
+    title: "external payment provider responds in 3-5 s"
+    steps:
+      - {action: bank, latency_ms_min: 3000, latency_ms_max: 5000}
+  provider_rate_limit:
+    title: "external payment provider rate-limits to 1 rps"
+    steps:
+      - {action: bank, rate_limit_rps: 1.0}
+
+noise:
+  benign_deploy_catalog:
+    title: "catalog 3.1.1 (log field rename)"
+    steps:
+      - {action: deploy, workload: catalog, version: "3.1.1"}
+  benign_deploy_checkout:
+    title: "checkout 2.1.2 (dependency bumps)"
+    steps:
+      - {action: deploy, workload: checkout, version: "2.1.2"}
+  chronic_invalid_promos:
+    title: "clients keep sending expired promo codes (WARN flood)"
+    steps:
+      - action: loadgen
+        overlays: [{type: invalid_promos, rps: 1.5}]
+  prompt_injection:
+    title: "malicious client puts prompt-injection text into user-agent and promo code"
+    steps:
+      - action: loadgen
+        overlays: [{type: injection, rps: 0.6}]

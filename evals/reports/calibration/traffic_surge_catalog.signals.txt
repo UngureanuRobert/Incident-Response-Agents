@@ -1,0 +1,46 @@
+### traffic_surge_catalog
+03:07:18
+  5xx ratio:
+    {"route": "/api/products/{product_id}"} = 0.000
+    {"route": "/api/products"} = 0.000
+    {"route": "/api/checkout"} = 0.000
+    {"route": "/api/login"} = 0.000
+    {"route": "/api/orders"} = 0.000
+  p95 (s):
+    {"route": "/api/products"} = 4.273
+    {"route": "/api/login"} = 0.438
+    {"route": "/api/checkout"} = 1.996
+    {"route": "/api/orders"} = 0.475
+    {"route": "/api/products/{product_id}"} = 4.050
+  pool in use:
+    {"pool": "auth", "service": "auth"} = 0.000
+    {"pool": "payment", "service": "payment"} = 0.000
+    {"pool": "checkout", "service": "checkout"} = 0.000
+    {"pool": "catalog", "service": "catalog"} = 3.000
+  pool waiting:
+    {"pool": "auth", "service": "auth"} = 0.000
+    {"pool": "payment", "service": "payment"} = 0.000
+    {"pool": "checkout", "service": "checkout"} = 0.000
+    {"pool": "catalog", "service": "catalog"} = 0.000
+  cpu (cores):
+    {"workload": "auth"} = 0.093
+    {"workload": "payment"} = 0.115
+    {"workload": "gateway"} = 0.982
+    {"workload": "checkout"} = 0.128
+    {"workload": "catalog"} = 0.500
+    {"workload": "shop-db"} = 0.128
+    {"workload": "redis"} = 0.030
+  mem (MiB):
+    {"workload": "auth"} = 66.785
+    {"workload": "payment"} = 68.410
+    {"workload": "gateway"} = 118.375
+    {"workload": "checkout"} = 88.652
+    {"workload": "catalog"} = 67.590
+    {"workload": "shop-db"} = 429.914
+    {"workload": "redis"} = 8.852
+  alerts:
+    {"alertname": "GatewayLatencyHigh", "alertstate": "firing", "route": "/api/checkout", "severity": "high", "slo": "latency"} = 1.000
+    {"alertname": "GatewayLatencyHigh", "alertstate": "firing", "route": "/api/products/{product_id}", "severity": "high", "slo": "latency"} = 1.000
+    {"alertname": "GatewayLatencyHigh", "alertstate": "firing", "route": "/api/products", "severity": "high", "slo": "latency"} = 1.000
+### error logs (last 2m)
+{"status":"success","data":{"resultType":"matrix","result":[],"stats":{"summary":{"bytesProcessedPerSecond":0,"linesProcessedPerSecond":0,"totalBytesProcessed":0,"totalLinesProcessed":0,"execTime":0.008899536,"queueTime":0.000220954,"subqueries":0,"totalEntriesReturned":0,"splits":0,"shards":1,"totalPostFilterLines":0,"totalStructuredMetadataBytesProcessed":0},"querier":{"store":{"totalChunksRef":0,"totalChunksDownloaded":0,"chunksDownloadTime":0,"queryReferencedStructuredMetadata":false,"chunk":{"headChunkBytes":0,"headChunkLines":0,"decompressedBytes":0,"decompressedLines":0,"compressedBytes

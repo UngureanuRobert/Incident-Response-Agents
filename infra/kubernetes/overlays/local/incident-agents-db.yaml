@@ -1,0 +1,34 @@
+# In-cluster PostgreSQL for the control plane (the AKS overlay uses Azure Database for PostgreSQL instead).
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: incident-agents-db
+  namespace: incident-agents
+  labels: {app.kubernetes.io/name: incident-agents-db}
+spec:
+  serviceName: incident-agents-db
+  replicas: 1
+  selector: {matchLabels: {app.kubernetes.io/name: incident-agents-db}}
+  template:
+    metadata: {labels: {app.kubernetes.io/name: incident-agents-db, incident-agents.env: incident-agents, incident-agents.service: incident-agents-db}}
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          env:
+            - {name: POSTGRES_DB, value: incident_agents}
+            - {name: POSTGRES_USER, value: incident_agents}
+            - {name: PGDATA, value: /var/lib/postgresql/data/pgdata}
+            - {name: POSTGRES_PASSWORD, valueFrom: {secretKeyRef: {name: incident-agents-common, key: INCIDENT_AGENTS_DB_PASSWORD}}}
+          ports: [{containerPort: 5432, name: postgres}]
+          readinessProbe: {exec: {command: ["pg_isready", "-h", "127.0.0.1", "-U", "incident-agents"]}, periodSeconds: 5}
+          volumeMounts: [{name: data, mountPath: /var/lib/postgresql/data}]
+          resources: {requests: {cpu: 100m, memory: 128Mi}, limits: {cpu: "1", memory: 384Mi}}
+  volumeClaimTemplates:
+    - metadata: {name: data}
+      spec: {accessModes: [ReadWriteOnce], resources: {requests: {storage: 1Gi}}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: incident-agents-db, namespace: incident-agents}
+spec: {selector: {app.kubernetes.io/name: incident-agents-db}, ports: [{name: postgres, port: 5432, targetPort: postgres}]}

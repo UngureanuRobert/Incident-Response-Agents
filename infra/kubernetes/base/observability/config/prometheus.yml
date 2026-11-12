@@ -1,0 +1,62 @@
+global:
+  scrape_interval: 5s
+  evaluation_interval: 5s
+  external_labels:
+    cluster: incident-agents-local
+
+rule_files:
+  - /etc/prometheus/rules/*.yml
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ["alertmanager:9093"]
+
+scrape_configs:
+  # ---------------------------------------------------------------- investigated environment
+  - job_name: lab-services
+    static_configs:
+      - {targets: ["gateway.incident-agents-lab.svc:8000"], labels: {service: gateway, env: lab}}
+      - {targets: ["auth.incident-agents-lab.svc:8000"], labels: {service: auth, env: lab}}
+      - {targets: ["catalog.incident-agents-lab.svc:8000"], labels: {service: catalog, env: lab}}
+      - {targets: ["checkout.incident-agents-lab.svc:8000"], labels: {service: checkout, env: lab}}
+      - {targets: ["payment.incident-agents-lab.svc:8000"], labels: {service: payment, env: lab}}
+  - job_name: lab-containers
+    static_configs:
+      - {targets: ["lab-platform.incident-agents-lab.svc:8090"], labels: {env: lab}}
+    metric_relabel_configs:
+      - {source_labels: [__name__], regex: "container_.*", action: keep}
+  - job_name: lab-postgres
+    static_configs:
+      - {targets: ["exporters.incident-agents-lab.svc:9187"], labels: {service: shop-db, env: lab}}
+  - job_name: lab-redis
+    static_configs:
+      - {targets: ["exporters.incident-agents-lab.svc:9121"], labels: {service: redis, env: lab}}
+  # third party: scraped for humans only, never exposed through Incident Response Agents tools
+  - job_name: external
+    static_configs:
+      - {targets: ["bank-gateway.incident-agents-lab.svc:8000"], labels: {service: bank-gateway, env: external}}
+  - job_name: loadgen
+    static_configs:
+      - {targets: ["loadgen.incident-agents-lab.svc:8089"], labels: {service: loadgen, env: infra}}
+
+  # ---------------------------------------------------------------- Incident Response Agents control plane
+  - job_name: incident-agents
+    static_configs:
+      - {targets: ["incident-agents-api.incident_agents.svc:8000"], labels: {service: incident-agents-api, env: incident-agents}}
+      - {targets: ["incident-agents-orchestrator.incident_agents.svc:9100"], labels: {service: incident-agents-orchestrator, env: incident-agents}}
+      - {targets: ["incident-agents-executor.incident_agents.svc:9100"], labels: {service: incident-agents-executor, env: incident-agents}}
+  - job_name: incident-agents-workers
+    dns_sd_configs:
+      - {names: ["incident-agents-worker-metrics.incident_agents.svc.cluster.local"], type: A, port: 9100, refresh_interval: 15s}
+    relabel_configs:
+      - {target_label: service, replacement: incident-agents-worker}
+      - {target_label: env, replacement: incident-agents}
+
+  # ---------------------------------------------------------------- observability stack
+  - job_name: observability
+    static_configs:
+      - {targets: ["prometheus:9090"], labels: {service: prometheus, env: infra}}
+      - {targets: ["loki:3100"], labels: {service: loki, env: infra}}
+      - {targets: ["tempo:3200"], labels: {service: tempo, env: infra}}
+      - {targets: ["alloy:12345"], labels: {service: alloy, env: infra}}

@@ -1,0 +1,1 @@
+200 {"scenario":"missing_index_orders","results":[{"migration":"0042_drop_redundant_orders_customer_index"}],"at":1794358582.0000036}

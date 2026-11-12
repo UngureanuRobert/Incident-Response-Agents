@@ -1,0 +1,32 @@
+# Azure Kubernetes Service. The deploy workflow (.github/workflows/deploy-aks.yml) fills the ACR name,
+# identity client ids and Key Vault name from `terraform output`, then applies this overlay.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+  - keyvault.yaml
+images:
+  - {name: incident-agents/control-plane, newName: ACR_LOGIN_SERVER/incident-agents/control-plane}
+  - {name: incident-agents-lab/gateway, newName: ACR_LOGIN_SERVER/incident-agents-lab/gateway}
+  - {name: incident-agents-lab/auth, newName: ACR_LOGIN_SERVER/incident-agents-lab/auth}
+  - {name: incident-agents-lab/catalog, newName: ACR_LOGIN_SERVER/incident-agents-lab/catalog}
+  - {name: incident-agents-lab/checkout, newName: ACR_LOGIN_SERVER/incident-agents-lab/checkout}
+  - {name: incident-agents-lab/payment, newName: ACR_LOGIN_SERVER/incident-agents-lab/payment}
+  - {name: incident-agents-lab/bank-gateway, newName: ACR_LOGIN_SERVER/incident-agents-lab/bank-gateway}
+  - {name: incident-agents-lab/platform, newName: ACR_LOGIN_SERVER/incident-agents-lab/platform}
+patches:
+  # workload identity: the control plane reads Key Vault through its federated managed identity
+  - target: {kind: ServiceAccount, name: "incident-agents-(api|orchestrator|worker)"}
+    patch: |-
+      - {op: add, path: /metadata/annotations, value: {azure.workload.identity/client-id: CONTROL_PLANE_CLIENT_ID}}
+  - target: {kind: ServiceAccount, name: incident-agents-executor}
+    patch: |-
+      - {op: add, path: /metadata/annotations, value: {azure.workload.identity/client-id: EXECUTOR_CLIENT_ID}}
+  - target: {kind: Deployment, name: "incident-agents-.*"}
+    patch: |-
+      - {op: add, path: /spec/template/metadata/labels/azure.workload.identity~1use, value: "true"}
+      - {op: add, path: /spec/template/spec/volumes, value: [{name: kv, csi: {driver: secrets-store.csi.k8s.io, readOnly: true, volumeAttributes: {secretProviderClass: incident-agents-keyvault}}}]}
+      - {op: add, path: /spec/template/spec/containers/0/volumeMounts, value: [{name: kv, mountPath: /mnt/kv, readOnly: true}]}
+  - target: {kind: Deployment, name: lab-platform}
+    patch: |-
+      - {op: replace, path: /spec/template/spec/containers/0/env/2/value, value: ACR_LOGIN_SERVER/incident-agents-lab}

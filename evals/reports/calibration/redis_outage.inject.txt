@@ -1,0 +1,1 @@
+200 {"scenario":"redis_outage","results":[{"stopped":"redis"}],"at":1794360039.2206104}

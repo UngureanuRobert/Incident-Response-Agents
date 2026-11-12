@@ -1,0 +1,44 @@
+### missing_index_orders
+02:57:37
+  5xx ratio:
+    {"route": "/api/products/{product_id}"} = 0.000
+    {"route": "/api/products"} = 0.000
+    {"route": "/api/checkout"} = 0.000
+    {"route": "/api/login"} = 0.000
+    {"route": "/api/orders"} = 0.000
+  p95 (s):
+    {"route": "/api/products"} = 0.036
+    {"route": "/api/login"} = 0.023
+    {"route": "/api/checkout"} = 0.956
+    {"route": "/api/orders"} = 0.417
+    {"route": "/api/products/{product_id}"} = 0.032
+  pool in use:
+    {"pool": "auth", "service": "auth"} = 0.000
+    {"pool": "payment", "service": "payment"} = 3.000
+    {"pool": "checkout", "service": "checkout"} = 0.000
+    {"pool": "catalog", "service": "catalog"} = 1.000
+  pool waiting:
+    {"pool": "auth", "service": "auth"} = 0.000
+    {"pool": "payment", "service": "payment"} = 0.000
+    {"pool": "checkout", "service": "checkout"} = 0.000
+    {"pool": "catalog", "service": "catalog"} = 0.000
+  cpu (cores):
+    {"workload": "auth"} = 0.083
+    {"workload": "payment"} = 0.107
+    {"workload": "gateway"} = 0.166
+    {"workload": "checkout"} = 0.133
+    {"workload": "catalog"} = 0.110
+    {"workload": "shop-db"} = 0.387
+    {"workload": "redis"} = 0.013
+  mem (MiB):
+    {"workload": "auth"} = 66.961
+    {"workload": "payment"} = 67.449
+    {"workload": "gateway"} = 78.156
+    {"workload": "checkout"} = 88.945
+    {"workload": "catalog"} = 66.379
+    {"workload": "shop-db"} = 387.145
+    {"workload": "redis"} = 8.211
+  alerts:
+    {"alertname": "GatewayLatencyHigh", "alertstate": "firing", "route": "/api/orders", "severity": "high", "slo": "latency"} = 1.000
+### error logs (last 2m)
+{"status":"success","data":{"resultType":"matrix","result":[{"metric":{"service":"checkout"},"values":[[1794358620,"162"]]},{"metric":{"service":"gateway"},"values":[[1794358620,"81"]]}],"stats":{"summary":{"bytesProcessedPerSecond":14570573,"linesProcessedPerSecond":42694,"totalBytesProcessed":82929,"totalLinesProcessed":243,"execTime":0.00569154,"queueTime":0.000144725,"subqueries":0,"totalEntriesReturned":2,"splits":0,"shards":1,"totalPostFilterLines":243,"totalStructuredMetadataBytesProcessed":1944},"querier":{"store":{"totalChunksRef":0,"totalChunksDownloaded":0,"chunksDownloadTime":0,"qu

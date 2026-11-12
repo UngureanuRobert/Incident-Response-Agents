@@ -1,0 +1,94 @@
+name: deploy-aks
+
+# Builds every image (including the lab's release tags), pushes them to ACR and applies the AKS overlay.
+# Prerequisites (one-time): `terraform apply` in infra/terraform/azure, a federated credential for this
+# repository on an Entra ID app with AcrPush + AKS RBAC Writer, and the repository variables/secrets below.
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+  AKS_NAME: ${{ vars.AKS_NAME }}
+  ACR_LOGIN_SERVER: ${{ vars.ACR_LOGIN_SERVER }}
+  KEY_VAULT_NAME: ${{ vars.KEY_VAULT_NAME }}
+  CONTROL_PLANE_CLIENT_ID: ${{ vars.CONTROL_PLANE_CLIENT_ID }}
+  EXECUTOR_CLIENT_ID: ${{ vars.EXECUTOR_CLIENT_ID }}
+  TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: aks
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - run: az acr login --name "${ACR_LOGIN_SERVER%%.*}"
+
+      - name: build and push images
+        run: |
+          set -euo pipefail
+          tag() { docker tag "$1" "$ACR_LOGIN_SERVER/$1" && docker push "$ACR_LOGIN_SERVER/$1"; }
+          docker build -f infra/docker/incident-agents.Dockerfile -t incident-agents/control-plane:1.0.0 .
+          tag incident-agents/control-plane:1.0.0
+          docker build -f infra/docker/lab.Dockerfile --build-arg APP_VERSION=1.0.0 -t incident-agents-lab/platform:1.0.0 .
+          tag incident-agents-lab/platform:1.0.0
+          docker build -f infra/docker/lab.Dockerfile --build-arg APP_VERSION=7.2.0 -t incident-agents-lab/bank-gateway:7.2.0 .
+          tag incident-agents-lab/bank-gateway:7.2.0
+          # every service version listed in lab/releases.yaml (baselines and fault releases)
+          python3 - <<'PY' > versions.txt
+          import yaml
+          for svc, spec in yaml.safe_load(open("lab/releases.yaml")).items():
+              for version in spec["releases"]:
+                  print(svc, version)
+          PY
+          while read -r svc version; do
+            docker build -f infra/docker/lab.Dockerfile --build-arg APP_VERSION="$version" -t "incident-agents-lab/$svc:$version" .
+            tag "incident-agents-lab/$svc:$version"
+          done < versions.txt
+
+      - uses: azure/aks-set-context@v4
+        with:
+          resource-group: ${{ env.RESOURCE_GROUP }}
+          cluster-name: ${{ env.AKS_NAME }}
+          admin: "false"
+          use-kubelogin: "true"
+      - uses: azure/use-kubelogin@v1
+        with:
+          kubelogin-version: v0.1.4
+
+      - name: lab and control-plane secrets (not stored in git)
+        env:
+          LAB_SECRETS_ENV: ${{ secrets.LAB_SECRETS_ENV }}
+          INCIDENT_AGENTS_API_ENV: ${{ secrets.INCIDENT_AGENTS_API_ENV }}
+          INCIDENT_AGENTS_WORKER_ENV: ${{ secrets.INCIDENT_AGENTS_WORKER_ENV }}
+          INCIDENT_AGENTS_EXECUTOR_ENV: ${{ secrets.INCIDENT_AGENTS_EXECUTOR_ENV }}
+          WEBHOOK_TOKEN: ${{ secrets.INCIDENT_AGENTS_WEBHOOK_TOKEN }}
+        run: |
+          set -euo pipefail
+          for ns in incident-agents-lab incident-agents incident-agents-observability; do kubectl create namespace $ns --dry-run=client -o yaml | kubectl apply -f -; done
+          apply_secret() { printf '%s\n' "$3" > /tmp/$2.env; kubectl -n "$1" create secret generic "$2" --from-env-file=/tmp/$2.env --dry-run=client -o yaml | kubectl apply -f -; rm /tmp/$2.env; }
+          apply_secret incident-agents-lab lab-secrets "$LAB_SECRETS_ENV"
+          apply_secret incident-agents incident-agents-api "$INCIDENT_AGENTS_API_ENV"
+          apply_secret incident-agents incident-agents-worker "$INCIDENT_AGENTS_WORKER_ENV"
+          apply_secret incident-agents incident-agents-executor "$INCIDENT_AGENTS_EXECUTOR_ENV"
+          apply_secret incident-agents-observability observability-secrets "INCIDENT_AGENTS_WEBHOOK_TOKEN=$WEBHOOK_TOKEN"
+
+      - name: apply overlay
+        run: |
+          set -euo pipefail
+          cd infra/kubernetes/overlays/aks
+          sed -i "s#ACR_LOGIN_SERVER#$ACR_LOGIN_SERVER#g; s#CONTROL_PLANE_CLIENT_ID#$CONTROL_PLANE_CLIENT_ID#g; s#EXECUTOR_CLIENT_ID#$EXECUTOR_CLIENT_ID#g; s#KEY_VAULT_NAME#$KEY_VAULT_NAME#g; s#TENANT_ID#$TENANT_ID#g" kustomization.yaml keyvault.yaml
+          kubectl apply -k .
+          kubectl -n incident-agents-lab rollout status statefulset/shop-db --timeout=900s
+          for d in gateway auth catalog checkout payment lab-platform; do kubectl -n incident-agents-lab rollout status deploy/$d --timeout=600s; done
+          for d in incident-agents-api incident-agents-orchestrator incident-agents-worker incident-agents-executor; do kubectl -n incident-agents rollout status deploy/$d --timeout=600s; done

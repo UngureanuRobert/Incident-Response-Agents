@@ -1,0 +1,89 @@
+// Grafana Alloy in Kubernetes: pod logs (via the Kubernetes API) -> Loki, OTLP traces -> Tempo.
+
+discovery.kubernetes "pods" {
+  role = "pod"
+  namespaces {
+    names = ["incident-agents-lab", "incident-agents"]
+  }
+}
+
+discovery.relabel "pods" {
+  targets = discovery.kubernetes.pods.targets
+
+  rule {
+    source_labels = ["__meta_kubernetes_pod_label_incident_agents_env"]
+    regex         = "(.+)"
+    action        = "keep"
+  }
+  rule {
+    source_labels = ["__meta_kubernetes_pod_label_incident_agents_service"]
+    target_label  = "service"
+  }
+  rule {
+    source_labels = ["__meta_kubernetes_pod_label_incident_agents_env"]
+    target_label  = "env"
+  }
+  rule {
+    source_labels = ["__meta_kubernetes_pod_name"]
+    target_label  = "container"
+  }
+  rule {
+    source_labels = ["__meta_kubernetes_namespace"]
+    target_label  = "namespace"
+  }
+}
+
+loki.source.kubernetes "pods" {
+  targets    = discovery.relabel.pods.output
+  forward_to = [loki.process.levels.receiver]
+}
+
+loki.process "levels" {
+  stage.json {
+    expressions = { level = "level" }
+  }
+  stage.regex {
+    expression = "\\s(?P<pglevel>FATAL|ERROR|WARNING|PANIC|LOG):\\s"
+  }
+  stage.template {
+    source   = "level"
+    template = "{{ if .level }}{{ .level }}{{ else if .pglevel }}{{ ToLower .pglevel }}{{ else }}info{{ end }}"
+  }
+  stage.labels {
+    values = { level = "" }
+  }
+  forward_to = [loki.write.local.receiver]
+}
+
+loki.write "local" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}
+
+otelcol.receiver.otlp "default" {
+  grpc {
+    endpoint = "0.0.0.0:4317"
+  }
+  http {
+    endpoint = "0.0.0.0:4318"
+  }
+  output {
+    traces = [otelcol.processor.batch.default.input]
+  }
+}
+
+otelcol.processor.batch "default" {
+  output {
+    traces = [otelcol.exporter.otlp.tempo.input]
+  }
+}
+
+otelcol.exporter.otlp "tempo" {
+  client {
+    endpoint = "tempo:4317"
+    tls {
+      insecure = true
+    }
+  }
+}

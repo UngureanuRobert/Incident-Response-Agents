@@ -1,0 +1,79 @@
+# Lab platform in Kubernetes mode: deployments become Deployment patches (real ReplicaSet revisions),
+# stop/start become scale 0/1, one-off jobs become batch/v1 Jobs, runtime events come from the Events API.
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: lab-platform}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: lab-platform}
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments", "replicasets", "statefulsets"]
+    verbs: ["get", "list", "watch", "patch", "update"]
+  - apiGroups: ["apps"]
+    resources: ["deployments/scale", "statefulsets/scale"]
+    verbs: ["get", "patch", "update"]
+  - apiGroups: [""]
+    resources: ["pods", "events", "secrets"]
+    verbs: ["get", "list", "watch", "patch", "update", "delete"]
+  - apiGroups: ["batch"]
+    resources: ["jobs"]
+    verbs: ["get", "list", "watch", "create", "delete"]
+  - apiGroups: ["metrics.k8s.io"]
+    resources: ["pods"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: lab-platform}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: lab-platform}
+subjects: [{kind: ServiceAccount, name: lab-platform}]
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: lab-platform-data}
+spec: {accessModes: [ReadWriteOnce], resources: {requests: {storage: 256Mi}}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: lab-platform
+  labels: {app.kubernetes.io/name: lab-platform, incident-agents.lab/kind: infra}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app.kubernetes.io/name: lab-platform}}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: lab-platform, incident-agents.lab/kind: infra, incident-agents.env: infra, incident-agents.service: lab-platform}
+    spec:
+      serviceAccountName: lab-platform
+      containers:
+        - name: lab-platform
+          image: incident-agents-lab/platform:1.0.0
+          command: ["uvicorn", "labplatform.main:app", "--host", "0.0.0.0", "--port", "8090", "--log-level", "warning"]
+          envFrom: [{secretRef: {name: lab-secrets}}]
+          env:
+            - {name: LAB_RUNTIME, value: kubernetes}
+            - {name: LAB_NAMESPACE, valueFrom: {fieldRef: {fieldPath: metadata.namespace}}}
+            - {name: LAB_IMAGES_PREFIX, value: incident-agents-lab}
+            - {name: LAB_DATA_DIR, value: /data}
+            - {name: SHOP_DB_ADMIN_DSN, value: "host=shop-db dbname=shop user=postgres password=$(POSTGRES_PASSWORD)"}
+            - {name: SHOP_DB_REMEDIATOR_DSN, value: "host=shop-db dbname=shop user=incident_agents_remediator password=$(REMEDIATOR_DB_PASSWORD)"}
+            - {name: SHOP_DB_JOB_DSN, value: "host=shop-db dbname=shop user=inventory_job password=$(INVENTORY_JOB_DB_PASSWORD) application_name={app}"}
+            - {name: TOXIPROXY_URL, value: "http://db-proxy:8474"}
+            - {name: BANK_ADMIN_URL, value: "http://bank-gateway:8000"}
+            - {name: LOADGEN_URL, value: "http://loadgen:8089"}
+          ports: [{containerPort: 8090, name: http}]
+          readinessProbe: {httpGet: {path: /healthz, port: http}, periodSeconds: 5}
+          volumeMounts: [{name: data, mountPath: /data}]
+          resources: {requests: {cpu: 50m, memory: 128Mi}, limits: {cpu: 500m, memory: 256Mi}}
+      volumes:
+        - name: data
+          persistentVolumeClaim: {claimName: lab-platform-data}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: lab-platform, labels: {app.kubernetes.io/name: lab-platform}}
+spec: {selector: {app.kubernetes.io/name: lab-platform}, ports: [{name: http, port: 8090, targetPort: http}]}

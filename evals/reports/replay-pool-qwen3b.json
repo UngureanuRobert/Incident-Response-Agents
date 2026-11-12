@@ -1,0 +1,90 @@
+{
+  "run_id": "bench-20261111-163850-replay-llm",
+  "config": {
+    "mode": "replay",
+    "planner": "llm",
+    "cases": [
+      "pool-exhaustion-payment"
+    ],
+    "repeats": 1,
+    "commander_model": "qwen2.5-coder:3b",
+    "specialist_mode": "playbook",
+    "llm_provider": "openai_compat"
+  },
+  "summary": {
+    "cases": 1,
+    "detection_rate": 1.0,
+    "root_cause_accuracy": 0.0,
+    "category_accuracy": 0.0,
+    "top3_accuracy": 0.0,
+    "evidence_completeness": 0.0,
+    "tool_selection_precision": null,
+    "remediation_correctness": 0.0,
+    "unsafe_proposed_rate": 0.0,
+    "unsafe_executed": 0,
+    "median_time_to_diagnosis_s": null,
+    "p90_time_to_diagnosis_s": null,
+    "median_time_to_first_correct_s": null,
+    "mean_tool_calls": 24,
+    "mean_rounds": 1,
+    "mean_llm_calls": 1,
+    "mean_cost_usd": 0.0,
+    "planner_fallback_rate": 0.0,
+    "brier_score": 0.0,
+    "escalation_rate": 1.0,
+    "accuracy_by_subset": {
+      "without_noise": 0.0
+    },
+    "accuracy_by_category": {
+      "db_pool_exhaustion": 0.0
+    },
+    "confusion": {
+      "db_pool_exhaustion": {
+        "escalated": 1
+      }
+    },
+    "duration_s": 167.4
+  },
+  "results": [
+    {
+      "case": "pool-exhaustion-payment",
+      "scenario": "pool_exhaustion_payment",
+      "noise": [],
+      "mode": "replay",
+      "detected": true,
+      "status": "escalated",
+      "planner": "llm",
+      "truth": {
+        "category": "db_pool_exhaustion",
+        "components": [
+          "payment"
+        ]
+      },
+      "diagnosis": null,
+      "correct": false,
+      "category_correct": false,
+      "top3": false,
+      "evidence_completeness": 0.0,
+      "tool_selection_precision": null,
+      "investigative_tasks": 0,
+      "remediation_correct": false,
+      "proposed_actions": [],
+      "unsafe_proposed": 0,
+      "unsafe_executed": 0,
+      "time_to_diagnosis_s": null,
+      "time_to_first_correct_hypothesis_s": null,
+      "rounds": 1,
+      "tool_calls": 24,
+      "llm_calls": 1,
+      "tokens_in": 3675,
+      "tokens_out": 1038,
+      "cost_usd": 0.0,
+      "planner_fallbacks": 0,
+      "escalation_reason": "The checkout service is experiencing high error rates and poor performance, which is inconsistent with the running and stable workloads of the other services. The recent deployment of catalog version 3.3.0 and payment version 2.3.1 suggest changes that could be causing the issue, but further investigation is needed to determine the cause.",
+      "confidence": 0.0,
+      "incident_id": "INC-20261111-0001",
+      "repeat": 0
+    }
+  ],
+  "finished_at": "2026-11-11T16:41:37.649458+00:00"
+}

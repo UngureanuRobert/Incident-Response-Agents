@@ -1,0 +1,14 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: incident-agents-lab
+resources:
+  - services.yaml
+  - datastores.yaml
+  - platform.yaml
+configMapGenerator:
+  - name: shop-db-init
+    files: [config/01-schema.sh]
+  - name: toxiproxy-config
+    files: [config/toxiproxy.json]
+generatorOptions:
+  disableNameSuffixHash: true

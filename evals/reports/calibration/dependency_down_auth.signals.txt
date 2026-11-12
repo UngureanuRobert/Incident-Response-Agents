@@ -1,0 +1,50 @@
+### dependency_down_auth
+03:12:05
+  5xx ratio:
+    {"route": "/api/products/{product_id}"} = 0.000
+    {"route": "/api/products"} = 0.057
+    {"route": "/api/checkout"} = 1.000
+    {"route": "/api/login"} = 1.000
+    {"route": "/api/orders"} = 1.000
+  p95 (s):
+    {"route": "/api/products"} = 2.116
+    {"route": "/api/login"} = 2.950
+    {"route": "/api/checkout"} = 2.950
+    {"route": "/api/orders"} = 2.950
+    {"route": "/api/products/{product_id}"} = 0.015
+  pool in use:
+    {"pool": "payment", "service": "payment"} = 0.000
+    {"pool": "checkout", "service": "checkout"} = 0.000
+    {"pool": "catalog", "service": "catalog"} = 0.000
+  pool waiting:
+    {"pool": "payment", "service": "payment"} = 0.000
+    {"pool": "checkout", "service": "checkout"} = 0.000
+    {"pool": "catalog", "service": "catalog"} = 0.000
+  cpu (cores):
+    {"workload": "payment"} = 0.043
+    {"workload": "gateway"} = 0.127
+    {"workload": "checkout"} = 0.046
+    {"workload": "catalog"} = 0.070
+    {"workload": "shop-db"} = 0.020
+    {"workload": "redis"} = 0.011
+  mem (MiB):
+    {"workload": "payment"} = 70.434
+    {"workload": "gateway"} = 97.727
+    {"workload": "checkout"} = 96.562
+    {"workload": "catalog"} = 65.289
+    {"workload": "shop-db"} = 431.086
+    {"workload": "redis"} = 8.980
+  restarts (5m):
+    {"workload": "catalog"} = 1.016
+  alerts:
+    {"alertname": "GatewayErrorRateHigh", "alertstate": "firing", "route": "/api/checkout", "severity": "critical", "slo": "availability"} = 1.000
+    {"alertname": "GatewayLatencyHigh", "alertstate": "firing", "route": "/api/checkout", "severity": "high", "slo": "latency"} = 1.000
+    {"alertname": "LabServiceDown", "alertstate": "firing", "service": "auth", "severity": "critical"} = 1.000
+    {"alertname": "GatewayErrorRateHigh", "alertstate": "firing", "route": "/api/login", "severity": "critical", "slo": "availability"} = 1.000
+    {"alertname": "GatewayErrorRateHigh", "alertstate": "firing", "route": "/api/orders", "severity": "critical", "slo": "availability"} = 1.000
+    {"alertname": "GatewayLatencyHigh", "alertstate": "firing", "route": "/api/login", "severity": "high", "slo": "latency"} = 1.000
+    {"alertname": "GatewayLatencyHigh", "alertstate": "firing", "route": "/api/orders", "severity": "high", "slo": "latency"} = 1.000
+### error logs (last 2m)
+{"status":"success","data":{"resultType":"matrix","result":[{"metric":{"service":"checkout"},"values":[[1794359460,"88"]]},{"metric":{"service":"gateway"},"values":[[1794359460,"610"],[1794359520,"549"],[1794359580,"508"]]}],"stats":{"summary":{"bytesProcessedPerSecond":62042199,"linesProcessedPerSecond":176303,"totalBytesProcessed":558123,"totalLinesProcessed":1586,"execTime":0.008995861,"queueTime":0.000142386,"subqueries":0,"totalEntriesReturned":2,"splits":0,"shards":1,"totalPostFilterLines":1586,"totalStructuredMetadataBytesProcessed":30244},"querier":{"store":{"totalChunksRef":0,"totalCh
+   gateway {"ts": "2026-11-11T01:12:05.259Z", "level": "warning", "service": "gateway", "version": "1.8.0", "logger": "gateway", "msg": "token validation failed", "trace_id": "fdc0ef00db58e8850e5c71f371b567d4", "span_id": "9a9addbd72e8eeea", "peer": "auth", "error_type":
+   gateway {"ts": "2026-11-11T01:12:04.971Z", "level": "warning", "service": "gateway", "version": "1.8.0", "logger": "gateway", "msg": "token validation failed", "trace_id": "b4f8845119fe0012e287c4aa58d9b5fd", "span_id": "e8d7493b0cdcee33", "peer": "auth", "error_type":

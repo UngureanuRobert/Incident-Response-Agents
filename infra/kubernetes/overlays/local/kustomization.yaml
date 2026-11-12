@@ -1,0 +1,27 @@
+# Local cluster (k3s/kind). Images are side-loaded into the node (scripts/k8s_local.sh); secrets are
+# generated from the repository .env into secrets/*.env (gitignored) by scripts/k8s_secrets.py.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+  - incident-agents-db.yaml
+secretGenerator:
+  - {name: lab-secrets, namespace: incident-agents-lab, envs: [secrets/lab.env]}
+  - {name: observability-secrets, namespace: incident-agents-observability, envs: [secrets/observability.env]}
+  - {name: incident-agents-common, namespace: incident-agents, envs: [secrets/incident-agents-common.env]}
+  - {name: incident-agents-api, namespace: incident-agents, envs: [secrets/incident-agents-api.env]}
+  - {name: incident-agents-worker, namespace: incident-agents, envs: [secrets/incident-agents-worker.env]}
+  - {name: incident-agents-executor, namespace: incident-agents, envs: [secrets/incident-agents-executor.env]}
+generatorOptions:
+  disableNameSuffixHash: true
+patches:
+  - target: {kind: ConfigMap, name: incident-agents-config}
+    patch: |-
+      - {op: replace, path: /data/INCIDENT_AGENTS_ANONYMOUS_ROLE, value: admin}
+      - {op: replace, path: /data/INCIDENT_AGENTS_PLANNER, value: heuristic}
+  - target: {kind: Deployment, name: incident-agents-orchestrator}
+    patch: |-
+      - {op: replace, path: /spec/replicas, value: 1}
+  - target: {kind: Deployment, name: incident-agents-api}
+    patch: |-
+      - {op: replace, path: /spec/replicas, value: 1}

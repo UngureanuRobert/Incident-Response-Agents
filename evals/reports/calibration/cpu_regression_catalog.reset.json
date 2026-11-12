@@ -1,0 +1,13 @@
+{
+  "report": {
+    "loadgen": "ok",
+    "bank": "ok",
+    "toxiproxy": "ok",
+    "jobs": "ok",
+    "secrets": "ok",
+    "database": "ok",
+    "workloads": {},
+    "healthy": true
+  },
+  "at": 1794414092.5783
+}

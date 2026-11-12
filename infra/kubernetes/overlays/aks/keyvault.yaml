@@ -1,0 +1,27 @@
+# Key Vault -> Kubernetes Secret sync (Secrets Store CSI driver, enabled by Terraform on the AKS cluster).
+# `incident-agents-common` (database URL, LLM key) is materialised from Key Vault instead of being stored in git or CI.
+apiVersion: secrets-store.csi.x-k8s.io/v1
+kind: SecretProviderClass
+metadata:
+  name: incident-agents-keyvault
+  namespace: incident-agents
+spec:
+  provider: azure
+  parameters:
+    clientID: CONTROL_PLANE_CLIENT_ID
+    keyvaultName: KEY_VAULT_NAME
+    tenantId: TENANT_ID
+    objects: |
+      array:
+        - |
+          objectName: incident-agents-database-url
+          objectType: secret
+        - |
+          objectName: llm-api-key
+          objectType: secret
+  secretObjects:
+    - secretName: incident-agents-common
+      type: Opaque
+      data:
+        - {objectName: incident-agents-database-url, key: INCIDENT_AGENTS_DATABASE_URL}
+        - {objectName: llm-api-key, key: LLM_API_KEY}

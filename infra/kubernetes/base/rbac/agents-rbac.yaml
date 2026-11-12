@@ -1,0 +1,40 @@
+# Cross-namespace RBAC: control-plane ServiceAccounts (namespace incident-agents) acting on the lab (namespace incident-agents-lab).
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: incident-agents-agent-reader, namespace: incident-agents-lab}
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments", "replicasets", "statefulsets"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["pods", "events"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["batch"]
+    resources: ["jobs"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: incident-agents-agent-reader, namespace: incident-agents-lab}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: incident-agents-agent-reader}
+subjects: [{kind: ServiceAccount, name: incident-agents-worker, namespace: incident-agents}]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: incident-agents-remediator, namespace: incident-agents-lab}
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments", "replicasets"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["patch"]
+  - apiGroups: ["apps"]
+    resources: ["deployments/scale"]
+    verbs: ["get", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: incident-agents-remediator, namespace: incident-agents-lab}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: incident-agents-remediator}
+subjects: [{kind: ServiceAccount, name: incident-agents-executor, namespace: incident-agents}]

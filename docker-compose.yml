@@ -1,0 +1,618 @@
+# Incident Response Agents — Autonomous Incident Response Agents
+# Local stack: investigated lab environment + observability + Incident Response Agents control plane.
+#   python scripts/init_env.py && docker compose up -d --build
+name: incident-agents
+
+x-lab-build: &lab-build
+  context: .
+  dockerfile: infra/docker/lab.Dockerfile
+
+x-healthcheck: &http-healthcheck
+  test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/healthz', timeout=2)"]
+  interval: 5s
+  timeout: 3s
+  retries: 3
+  start_period: 25s
+
+x-lab-env: &lab-env
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://alloy:4317
+  LOG_LEVEL: INFO
+
+x-incident-agents-env: &incident-agents-env
+  INCIDENT_AGENTS_DATABASE_URL: postgresql://incident_agents:${INCIDENT_AGENTS_DB_PASSWORD}@incident-agents-db:5432/incident_agents
+  INCIDENT_AGENTS_PROMETHEUS_URL: http://prometheus:9090
+  INCIDENT_AGENTS_LOKI_URL: http://loki:3100
+  INCIDENT_AGENTS_TEMPO_URL: http://tempo:3200
+  INCIDENT_AGENTS_LAB_URL: http://lab-platform:8090
+  INCIDENT_AGENTS_PLANNER: ${INCIDENT_AGENTS_PLANNER:-hybrid}
+  INCIDENT_AGENTS_SPECIALIST_MODE: ${INCIDENT_AGENTS_SPECIALIST_MODE:-playbook}
+  INCIDENT_AGENTS_LLM_PROVIDER: ${INCIDENT_AGENTS_LLM_PROVIDER:-hosted}
+  INCIDENT_AGENTS_COMMANDER_MODEL: ${INCIDENT_AGENTS_COMMANDER_MODEL:-incident-agents-qwen35-4b}
+  INCIDENT_AGENTS_SPECIALIST_MODEL: ${INCIDENT_AGENTS_SPECIALIST_MODEL:-incident-agents-qwen35-4b}
+  INCIDENT_AGENTS_AUTO_APPROVE_MAX_RISK: ${INCIDENT_AGENTS_AUTO_APPROVE_MAX_RISK:-none}
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://alloy:4317
+  INCIDENT_AGENTS_METRICS_PORT: "9100"
+
+x-incident-agents-service: &incident-agents-service
+  image: incident-agents/control-plane:1.0.0
+  restart: unless-stopped
+  networks: [incident-agents]
+  depends_on:
+    incident-agents-db: {condition: service_healthy}
+
+networks:
+  incident-agents:
+    name: incident-agents-lab
+
+volumes:
+  shop-db-data:
+  auth-secrets:
+  lab-platform-data:
+  prometheus-data:
+  alertmanager-data:
+  loki-data:
+  tempo-data:
+  grafana-data:
+  incident-agents-db-data:
+
+services:
+  # ======================================================================= lab: datastores
+  shop-db:
+    image: postgres:16-alpine
+    container_name: incident-agents-lab-shop-db
+    restart: unless-stopped
+    networks: [incident-agents]
+    environment:
+      POSTGRES_DB: shop
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD}
+      CATALOG_DB_PASSWORD: ${CATALOG_DB_PASSWORD}
+      CHECKOUT_DB_PASSWORD: ${CHECKOUT_DB_PASSWORD}
+      PAYMENT_DB_PASSWORD: ${PAYMENT_DB_PASSWORD}
+      INVENTORY_JOB_DB_PASSWORD: ${INVENTORY_JOB_DB_PASSWORD}
+      MONITOR_DB_PASSWORD: ${MONITOR_DB_PASSWORD}
+      REMEDIATOR_DB_PASSWORD: ${REMEDIATOR_DB_PASSWORD}
+    command:
+      - postgres
+      - -c
+      - shared_preload_libraries=pg_stat_statements
+      - -c
+      - pg_stat_statements.track=all
+      - -c
+      - max_connections=150
+      - -c
+      - shared_buffers=128MB
+      - -c
+      - log_line_prefix=%m [%p] %q%u@%d %a
+      - -c
+      - log_min_messages=warning
+      - -c
+      - log_lock_waits=on
+      - -c
+      - deadlock_timeout=500ms
+    volumes:
+      - shop-db-data:/var/lib/postgresql/data
+      - ./lab/db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # TCP + seeded table: the temporary server used during init only listens on the unix socket.
+      test: ["CMD-SHELL", "psql -h 127.0.0.1 -U postgres -d shop -tAc 'SELECT 1 FROM schema_migrations LIMIT 1' | grep -q 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 240s
+    mem_limit: 640m
+    memswap_limit: 640m
+    cpus: 1.5
+    labels:
+      incident-agents.lab.workload: shop-db
+      incident-agents.lab.kind: datastore
+      incident-agents.env: lab
+      incident-agents.service: shop-db
+
+  redis:
+    image: redis:7-alpine
+    container_name: incident-agents-lab-redis
+    restart: unless-stopped
+    networks: [incident-agents]
+    command: ["redis-server", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 2s
+      retries: 3
+    mem_limit: 96m
+    memswap_limit: 96m
+    labels:
+      incident-agents.lab.workload: redis
+      incident-agents.lab.kind: datastore
+      incident-agents.env: lab
+      incident-agents.service: redis
+
+  db-proxy:
+    image: ghcr.io/shopify/toxiproxy:2.12.0
+    container_name: incident-agents-lab-db-proxy
+    restart: unless-stopped
+    networks: [incident-agents]
+    command: ["-host=0.0.0.0", "-config=/config/toxiproxy.json"]
+    volumes:
+      - ./infra/observability/toxiproxy/toxiproxy.json:/config/toxiproxy.json:ro
+    mem_limit: 64m
+    labels:
+      incident-agents.lab.workload: db-proxy
+      incident-agents.lab.kind: infra
+      incident-agents.env: infra
+      incident-agents.service: db-proxy
+
+  secrets-init:
+    image: incident-agents-lab/platform:1.0.0
+    build:
+      <<: *lab-build
+      args: {APP_VERSION: "1.0.0"}
+    networks: [incident-agents]
+    command: ["python", "-c", "import pathlib, secrets; p = pathlib.Path('/run/secrets/auth/jwt.key'); p.parent.mkdir(parents=True, exist_ok=True); p.exists() or p.write_text(secrets.token_urlsafe(48))"]
+    volumes:
+      - auth-secrets:/run/secrets/auth
+    restart: "no"
+
+  # ======================================================================= lab: services
+  gateway:
+    image: incident-agents-lab/gateway:1.8.0
+    build:
+      <<: *lab-build
+      args: {APP_VERSION: "1.8.0"}
+    container_name: incident-agents-lab-gateway
+    restart: unless-stopped
+    networks: [incident-agents]
+    ports: ["8081:8000"]
+    environment:
+      <<: *lab-env
+      SERVICE: gateway
+      AUTH_URL: http://auth:8000
+      CATALOG_URL: http://catalog:8000
+      CHECKOUT_URL: http://checkout:8000
+    healthcheck: *http-healthcheck
+    mem_limit: 192m
+    memswap_limit: 192m
+    cpus: 1.0
+    labels:
+      incident-agents.lab.workload: gateway
+      incident-agents.lab.kind: service
+      incident-agents.env: lab
+      incident-agents.service: gateway
+
+  auth:
+    image: incident-agents-lab/auth:1.4.0
+    build:
+      <<: *lab-build
+      args: {APP_VERSION: "1.4.0"}
+    container_name: incident-agents-lab-auth
+    restart: unless-stopped
+    networks: [incident-agents]
+    environment:
+      <<: *lab-env
+      SERVICE: auth
+      DB_PASSWORD: ${AUTH_DB_PASSWORD}
+      JWT_KEY_PATH: /run/secrets/auth/jwt.key
+    volumes:
+      - auth-secrets:/run/secrets/auth:ro
+    depends_on:
+      shop-db: {condition: service_healthy}
+      secrets-init: {condition: service_completed_successfully}
+    healthcheck: *http-healthcheck
+    mem_limit: 192m
+    memswap_limit: 192m
+    cpus: 0.75
+    labels:
+      incident-agents.lab.workload: auth
+      incident-agents.lab.kind: service
+      incident-agents.env: lab
+      incident-agents.service: auth
+
+  catalog:
+    image: incident-agents-lab/catalog:3.1.0
+    build:
+      <<: *lab-build
+      args: {APP_VERSION: "3.1.0"}
+    container_name: incident-agents-lab-catalog
+    restart: unless-stopped
+    networks: [incident-agents]
+    environment:
+      <<: *lab-env
+      SERVICE: catalog
+      DB_PASSWORD: ${CATALOG_DB_PASSWORD}
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      shop-db: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    healthcheck: *http-healthcheck
+    mem_limit: 192m
+    memswap_limit: 192m
+    cpus: 0.5
+    labels:
+      incident-agents.lab.workload: catalog
+      incident-agents.lab.kind: service
+      incident-agents.env: lab
+      incident-agents.service: catalog
+
+  checkout:
+    image: incident-agents-lab/checkout:2.1.0
+    build:
+      <<: *lab-build
+      args: {APP_VERSION: "2.1.0"}
+    container_name: incident-agents-lab-checkout
+    restart: unless-stopped
+    networks: [incident-agents]
+    environment:
+      <<: *lab-env
+      SERVICE: checkout
+      DB_PASSWORD: ${CHECKOUT_DB_PASSWORD}
+      CATALOG_URL: http://catalog:8000
+      PAYMENT_URL: http://payment:8000
+    depends_on:
+      shop-db: {condition: service_healthy}
+    healthcheck: *http-healthcheck
+    mem_limit: 192m
+    memswap_limit: 192m
+    cpus: 0.75
+    labels:
+      incident-agents.lab.workload: checkout
+      incident-agents.lab.kind: service
+      incident-agents.env: lab
+      incident-agents.service: checkout
+
+  payment:
+    image: incident-agents-lab/payment:2.3.0
+    build:
+      <<: *lab-build
+      args: {APP_VERSION: "2.3.0"}
+    container_name: incident-agents-lab-payment
+    restart: unless-stopped
+    networks: [incident-agents]
+    environment:
+      <<: *lab-env
+      SERVICE: payment
+      DB_HOST: db-proxy
+      DB_PORT: "15432"
+      DB_PASSWORD: ${PAYMENT_DB_PASSWORD}
+      REDIS_URL: redis://redis:6379/1
+      BANK_URL: http://bank-gateway:8000
+      BANK_API_KEY: ${BANK_API_KEY}
+    depends_on:
+      shop-db: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      db-proxy: {condition: service_started}
+    healthcheck: *http-healthcheck
+    mem_limit: 192m
+    memswap_limit: 192m
+    cpus: 0.75
+    labels:
+      incident-agents.lab.workload: payment
+      incident-agents.lab.kind: service
+      incident-agents.env: lab
+      incident-agents.service: payment
+
+  bank-gateway:
+    image: incident-agents-lab/bank-gateway:7.2.0
+    build:
+      <<: *lab-build
+      args: {APP_VERSION: "7.2.0"}
+    container_name: incident-agents-ext-bank-gateway
+    restart: unless-stopped
+    networks: [incident-agents]
+    environment:
+      <<: *lab-env
+      SERVICE: bank-gateway
+      DEPLOY_ENV: external
+      OTEL_SDK_DISABLED: "true"
+      BANK_API_KEYS: ${BANK_API_KEY}
+      BANK_ADMIN_TOKEN: ${BANK_ADMIN_TOKEN}
+    healthcheck: *http-healthcheck
+    mem_limit: 128m
+    labels:
+      incident-agents.lab.workload: bank-gateway
+      incident-agents.lab.kind: external
+      incident-agents.env: external
+      incident-agents.service: bank-gateway
+
+  loadgen:
+    image: incident-agents-lab/platform:1.0.0
+    container_name: incident-agents-lab-loadgen
+    restart: unless-stopped
+    networks: [incident-agents]
+    command: ["python", "-m", "loadgen.main"]
+    environment:
+      GATEWAY_URL: http://gateway:8000
+    depends_on:
+      gateway: {condition: service_healthy}
+    mem_limit: 192m
+    cpus: 1.0
+    labels:
+      incident-agents.lab.workload: loadgen
+      incident-agents.lab.kind: infra
+      incident-agents.env: infra
+      incident-agents.service: loadgen
+
+  lab-platform:
+    image: incident-agents-lab/platform:1.0.0
+    container_name: incident-agents-lab-platform
+    restart: unless-stopped
+    networks: [incident-agents]
+    ports: ["8090:8090"]
+    command: ["uvicorn", "labplatform.main:app", "--host", "0.0.0.0", "--port", "8090", "--log-level", "warning"]
+    environment:
+      LAB_DATA_DIR: /data
+      LAB_NETWORK: incident-agents-lab
+      LAB_READ_TOKEN: ${LAB_READ_TOKEN}
+      LAB_WRITE_TOKEN: ${LAB_WRITE_TOKEN}
+      LAB_ADMIN_TOKEN: ${LAB_ADMIN_TOKEN}
+      PAYMENT_DB_PASSWORD: ${PAYMENT_DB_PASSWORD}
+      BANK_API_KEY: ${BANK_API_KEY}
+      BANK_ADMIN_TOKEN: ${BANK_ADMIN_TOKEN}
+      SHOP_DB_ADMIN_DSN: host=shop-db dbname=shop user=postgres password=${POSTGRES_PASSWORD}
+      SHOP_DB_REMEDIATOR_DSN: host=shop-db dbname=shop user=incident_agents_remediator password=${REMEDIATOR_DB_PASSWORD}
+      SHOP_DB_JOB_DSN: host=shop-db dbname=shop user=inventory_job password=${INVENTORY_JOB_DB_PASSWORD} application_name={app}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - lab-platform-data:/data
+    depends_on:
+      shop-db: {condition: service_healthy}
+      gateway: {condition: service_healthy}
+      auth: {condition: service_healthy}
+      catalog: {condition: service_healthy}
+      checkout: {condition: service_healthy}
+      payment: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8090/healthz', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 20s
+    mem_limit: 256m
+    labels:
+      incident-agents.lab.workload: lab-platform
+      incident-agents.lab.kind: infra
+      incident-agents.env: infra
+      incident-agents.service: lab-platform
+
+  postgres-exporter:
+    image: quay.io/prometheuscommunity/postgres-exporter:v0.17.1
+    container_name: incident-agents-lab-postgres-exporter
+    restart: unless-stopped
+    networks: [incident-agents]
+    environment:
+      DATA_SOURCE_NAME: postgresql://incident_agents_monitor:${MONITOR_DB_PASSWORD}@shop-db:5432/shop?sslmode=disable
+    depends_on:
+      shop-db: {condition: service_healthy}
+    mem_limit: 64m
+    labels:
+      incident-agents.env: infra
+      incident-agents.service: postgres-exporter
+
+  redis-exporter:
+    image: oliver006/redis_exporter:v1.67.0
+    container_name: incident-agents-lab-redis-exporter
+    restart: unless-stopped
+    networks: [incident-agents]
+    environment:
+      REDIS_ADDR: redis://redis:6379
+    mem_limit: 48m
+    labels:
+      incident-agents.env: infra
+      incident-agents.service: redis-exporter
+
+  # ======================================================================= observability
+  prometheus:
+    image: prom/prometheus:v3.2.1
+    container_name: incident-agents-prometheus
+    restart: unless-stopped
+    networks: [incident-agents]
+    ports: ["9090:9090"]
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=3d
+      - --web.enable-remote-write-receiver
+      - --web.enable-lifecycle
+      - --enable-feature=exemplar-storage
+    volumes:
+      - ./infra/observability/prometheus:/etc/prometheus:ro
+      - prometheus-data:/prometheus
+    mem_limit: 768m
+    labels:
+      incident-agents.env: infra
+      incident-agents.service: prometheus
+
+  alertmanager:
+    image: prom/alertmanager:v0.28.1
+    container_name: incident-agents-alertmanager
+    restart: unless-stopped
+    networks: [incident-agents]
+    ports: ["9093:9093"]
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - sed "s/__INCIDENT_AGENTS_WEBHOOK_TOKEN__/$$INCIDENT_AGENTS_WEBHOOK_TOKEN/" /config/alertmanager.yml.tmpl > /tmp/alertmanager.yml && exec /bin/alertmanager --config.file=/tmp/alertmanager.yml --storage.path=/alertmanager
+    environment:
+      INCIDENT_AGENTS_WEBHOOK_TOKEN: ${INCIDENT_AGENTS_WEBHOOK_TOKEN}
+    volumes:
+      - ./infra/observability/alertmanager:/config:ro
+      - alertmanager-data:/alertmanager
+    mem_limit: 64m
+    labels:
+      incident-agents.env: infra
+      incident-agents.service: alertmanager
+
+  loki:
+    image: grafana/loki:3.4.2
+    container_name: incident-agents-loki
+    restart: unless-stopped
+    networks: [incident-agents]
+    ports: ["3100:3100"]
+    command: ["-config.file=/etc/loki/loki.yml"]
+    volumes:
+      - ./infra/observability/loki/loki.yml:/etc/loki/loki.yml:ro
+      - loki-data:/loki
+    mem_limit: 512m
+    labels:
+      incident-agents.env: infra
+      incident-agents.service: loki
+
+  tempo:
+    image: grafana/tempo:2.7.2
+    container_name: incident-agents-tempo
+    restart: unless-stopped
+    networks: [incident-agents]
+    ports: ["3200:3200"]
+    command: ["-config.file=/etc/tempo/tempo.yml"]
+    user: "0"
+    volumes:
+      - ./infra/observability/tempo/tempo.yml:/etc/tempo/tempo.yml:ro
+      - tempo-data:/var/tempo
+    mem_limit: 1536m
+    labels:
+      incident-agents.env: infra
+      incident-agents.service: tempo
+
+  alloy:
+    image: grafana/alloy:v1.7.5
+    container_name: incident-agents-alloy
+    restart: unless-stopped
+    networks: [incident-agents]
+    ports: ["12345:12345"]
+    command: ["run", "--server.http.listen-addr=0.0.0.0:12345", "--storage.path=/var/lib/alloy/data", "/etc/alloy/config.alloy"]
+    volumes:
+      - ./infra/observability/alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    mem_limit: 384m
+    labels:
+      incident-agents.env: infra
+      incident-agents.service: alloy
+
+  grafana:
+    image: grafana/grafana:11.5.2
+    container_name: incident-agents-grafana
+    restart: unless-stopped
+    networks: [incident-agents]
+    ports: ["3000:3000"]
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_FEATURE_TOGGLES_ENABLE: traceqlEditor
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+    volumes:
+      - ./infra/observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infra/observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    mem_limit: 256m
+    labels:
+      incident-agents.env: infra
+      incident-agents.service: grafana
+
+  # ======================================================================= Incident Response Agents control plane
+  # Separation of duties: workers get only read credentials, the executor only the write token,
+  # the orchestrator no lab credentials at all, the API the admin token (fault injection, benchmarks).
+  incident-agents-db:
+    image: postgres:16-alpine
+    container_name: incident-agents-db
+    restart: unless-stopped
+    networks: [incident-agents]
+    ports: ["5433:5432"]
+    environment:
+      POSTGRES_DB: incident_agents
+      POSTGRES_USER: incident_agents
+      POSTGRES_PASSWORD: ${INCIDENT_AGENTS_DB_PASSWORD}
+    volumes:
+      - incident-agents-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U incident_agents -d incident_agents"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    mem_limit: 384m
+    labels:
+      incident-agents.env: incident-agents
+      incident-agents.service: incident-agents-db
+
+  incident-agents-api:
+    <<: *incident-agents-service
+    build:
+      context: .
+      dockerfile: infra/docker/incident-agents.Dockerfile
+    container_name: incident-agents-api
+    ports: ["8000:8000"]
+    command: ["incident-agents", "api"]
+    volumes:
+      - ./evals:/app/evals   # benchmark reports + recorded replay datasets
+    environment:
+      <<: *incident-agents-env
+      INCIDENT_AGENTS_WEBHOOK_TOKEN: ${INCIDENT_AGENTS_WEBHOOK_TOKEN}
+      INCIDENT_AGENTS_VIEWER_KEY: ${INCIDENT_AGENTS_VIEWER_KEY}
+      INCIDENT_AGENTS_OPERATOR_KEY: ${INCIDENT_AGENTS_OPERATOR_KEY}
+      INCIDENT_AGENTS_ADMIN_KEY: ${INCIDENT_AGENTS_ADMIN_KEY}
+      INCIDENT_AGENTS_ANONYMOUS_ROLE: ${INCIDENT_AGENTS_ANONYMOUS_ROLE:-admin}   # local demo convenience; set to none outside a laptop
+      LAB_ADMIN_TOKEN: ${LAB_ADMIN_TOKEN}
+      LAB_READ_TOKEN: ${LAB_READ_TOKEN}
+      INCIDENT_AGENTS_SHOP_DB_MONITOR_DSN: host=shop-db dbname=shop user=incident_agents_monitor password=${MONITOR_DB_PASSWORD}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/readyz', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 20s
+    mem_limit: 384m
+    labels:
+      incident-agents.env: incident-agents
+      incident-agents.service: incident-agents-api
+
+  incident-agents-orchestrator:
+    <<: *incident-agents-service
+    container_name: incident-agents-orchestrator
+    command: ["incident-agents", "orchestrator"]
+    environment:
+      <<: *incident-agents-env
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    depends_on:
+      incident-agents-api: {condition: service_healthy}
+    mem_limit: 384m
+    labels:
+      incident-agents.env: incident-agents
+      incident-agents.service: incident-agents-orchestrator
+
+  incident-agents-worker:
+    <<: *incident-agents-service
+    command: ["incident-agents", "worker"]
+    deploy:
+      replicas: 2
+    environment:
+      <<: *incident-agents-env
+      LAB_READ_TOKEN: ${LAB_READ_TOKEN}
+      INCIDENT_AGENTS_SHOP_DB_MONITOR_DSN: host=shop-db dbname=shop user=incident_agents_monitor password=${MONITOR_DB_PASSWORD}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    depends_on:
+      incident-agents-api: {condition: service_healthy}
+    mem_limit: 384m
+    labels:
+      incident-agents.env: incident-agents
+      incident-agents.service: incident-agents-worker
+
+  incident-agents-executor:
+    <<: *incident-agents-service
+    container_name: incident-agents-executor
+    command: ["incident-agents", "executor"]
+    environment:
+      <<: *incident-agents-env
+      LAB_WRITE_TOKEN: ${LAB_WRITE_TOKEN}
+    depends_on:
+      incident-agents-api: {condition: service_healthy}
+    mem_limit: 256m
+    labels:
+      incident-agents.env: incident-agents
+      incident-agents.service: incident-agents-executor

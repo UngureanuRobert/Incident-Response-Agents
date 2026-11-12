@@ -1,0 +1,1 @@
+200 {"scenario":"provider_rate_limit","results":[{"bank":"updated"}],"at":1794413197.7187493}

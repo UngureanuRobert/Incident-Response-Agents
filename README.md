@@ -1,0 +1,217 @@
+# Incident Response Agents — Autonomous Incident Response Agents
+
+Incident Response Agents is a multi-agent system that investigates production incidents the way an on-call team does: an alert opens an
+incident, an **Incident Commander** plans the investigation, **specialist agents** query metrics, logs, traces, the container
+runtime, the change history and the database in parallel, the commander weighs the evidence against competing root-cause
+hypotheses, proposes a remediation that a **policy engine** and a **human** approve, a separately privileged **executor**
+applies it, and a **verification agent** checks that the symptoms are gone.
+
+It ships with everything needed to show that it works: a realistic e-commerce **lab** with 21 injectable fault scenarios,
+a full observability stack, and a **benchmark** with ground truth that runs live against the lab and as a deterministic
+replay in CI.
+
+```
+ Alertmanager ──webhook──▶ API ──▶ incidents (event-sourced, PostgreSQL)
+                                        │
+                     ┌──────────────────┴──────────────────┐
+                     │ Orchestrator: Incident Commander     │  durable state machine, leases, crash-safe
+                     │   planner: heuristic | llm | hybrid  │  hypotheses, information-gain check selection,
+                     │   policy engine                      │  watchful waiting, escalation
+                     └───────┬──────────────────────┬───────┘
+              task queue (PG)│                      │ approved actions (PG)
+        ┌────────────────────┴───────┐        ┌─────┴──────────┐
+        │ Workers: specialist agents │        │ Executor       │  only process with write credentials
+        │  metrics · logs · tracing  │        │ rollback,      │  re-checks approval + preconditions,
+        │  runtime · change · database│       │ restart, ...   │  idempotency keys
+        │  remediation · verification │       └────────────────┘
+        │  read-only typed tools      │
+        └──┬──────┬──────┬──────┬────┘
+      Prometheus  Loki  Tempo  lab platform API / Kubernetes API  ·  PostgreSQL (pg_monitor)
+```
+
+## What makes it more than a demo
+
+| Concern | How Incident Response Agents handles it |
+|---|---|
+| **Grounded reasoning** | Every observation is an `Evidence` record with an ID, source, signal, strength and polarity (anomaly or "this is healthy"). Hypotheses must cite evidence for and against; conclusions need two independent sources. LLM output that cites unknown evidence is rejected and retried. |
+| **Dynamic planning** | The heuristic planner scores 16 fault signatures over a 21-category taxonomy and picks the checks with the highest expected information gain; the LLM planner reasons over the same evidence table and action space with a JSON-schema-constrained output; `hybrid` gives the LLM the signature ranking as a second opinion. |
+| **Watchful waiting** | Slow-onset faults (leaks, plan regressions, CPU creep, surges) are ambiguous right after the alert. Instead of escalating, the commander can schedule a re-observation; re-run checks supersede their stale evidence ([ADR-010](docs/adr/010-watchful-waiting.md)). |
+| **Durable execution** | Incident state is an append-only event log with a pure reducer. The orchestrator holds a lease per incident; every decision and its side effects (task dispatch, action enqueue) commit in one transaction. Kill any process at any point and the next one continues ([ADR-001](docs/adr/001-durable-state-machine-on-postgres.md)). |
+| **Parallelism and retries** | Tasks go through a PostgreSQL queue (`FOR UPDATE SKIP LOCKED`) with leases, heartbeats, retries with backoff, deadlines, idempotency keys and fenced completion (a worker that lost its lease cannot overwrite the result). |
+| **Safety** | Agents only get typed, allowlisted, read-only tools (a metric catalog instead of free PromQL, named SQL diagnostics, never shell). Remediation is a catalog of action types with risk, blast radius, preconditions and dry runs; the policy engine blocks, auto-approves (configurable, default off) or asks a human. Only the executor holds write credentials. Prompt injection in logs is treated as data. |
+| **Human in the loop** | Approve / reject from the dashboard or API, with the policy's reasoning and the evidence behind the diagnosis; rejected actions are excluded from re-planning; approval timeouts escalate. |
+| **Measured, not claimed** | 30 benchmark cases with ground truth, including decoy deployments, chronic noise and a prompt-injection attack. Scored on root-cause accuracy, top-3, evidence completeness, tool selection precision, remediation correctness and success, unsafe actions, time to diagnosis, cost and calibration (Brier). A replay gate runs in CI. |
+
+## Quickstart (Docker, ~8 GB RAM)
+
+```bash
+python scripts/init_env.py
+```
+
+```bash
+docker compose up -d --build
+```
+
+`init_env.py` creates `.env` with random lab credentials. The first start seeds the shop database (3 M orders) and takes a few
+minutes. Then open:
+
+| URL | What |
+|---|---|
+| http://localhost:8000 | Incident Response Agents dashboard: incidents, evidence, hypotheses, approvals, lab control, benchmark runs |
+| http://localhost:3000 | Grafana: lab overview + "agent system" dashboards, Explore for logs/traces |
+| http://localhost:8081 | The lab shop's gateway |
+| http://localhost:9090 / :9093 | Prometheus / Alertmanager |
+
+By default the planner is `hybrid` with a hosted LLM API (a large hosted model as commander, a smaller hosted model for specialists).
+Put your key in `.env` as `LLM_API_KEY=...`. Without a key Incident Response Agents falls back to the heuristic planner and says so on every
+decision; set `INCIDENT_AGENTS_PLANNER=heuristic` to make that explicit. `INCIDENT_AGENTS_LLM_PROVIDER=openai_compat` with `OPENAI_BASE_URL` works
+with Azure OpenAI, OpenAI or a local Ollama.
+
+### Demo: inject a fault and watch the team work
+
+From the dashboard's **Lab** page, or:
+
+```bash
+uv run python scripts/labctl.py fault conn_leak_payment
+```
+
+Within about a minute Prometheus fires `GatewayErrorRateHigh`, Alertmanager calls the webhook and an incident appears. You can
+watch the commander fan out triage tasks, narrow down hypotheses (`db_pool_exhaustion` vs `db_connection_leak` — the database
+agent finds the pool reporting 20/20 connections checked out while the server sees none from `payment-service`), conclude, and
+propose a rollback of `payment` 2.5.0 for your approval. After approval the executor rolls back and the verification agent
+compares the golden signals with the pre-incident baseline.
+
+```bash
+uv run python scripts/labctl.py scenarios
+```
+
+```bash
+uv run python scripts/labctl.py reset
+```
+
+## The lab
+
+An e-commerce system with real failure modes, not mocks: `gateway → auth / catalog / checkout → payment → bank-gateway`
+(external provider), PostgreSQL behind a Toxiproxy, Redis, a load generator (~13 rps with Poisson arrivals and overlay traffic
+for surges, bots and injection attempts), and a **lab platform** that gives the system Kubernetes-like operations over Docker:
+revisions and rollback, restart, jobs, secrets with versions and rotation, runtime events (restarts, OOM kills) and a container
+metrics exporter. Every service emits OpenTelemetry traces, Prometheus metrics and JSON logs.
+
+Faults are injected as the real cause, never as a fake signal: a release that shrinks the DB pool, a release that leaks a
+connection on every declined payment, a migration that drops an index, a batch job that holds row locks, a renamed service
+URL, a rotated database password, an expired API key, a slow or rate-limiting payment provider, network latency on the DB path,
+a stopped service, a Redis outage, memory leaks, a CPU-heavy ranking algorithm and a bot traffic surge. Noise overlays add
+benign deployments, chronic background errors and log lines that try to prompt-inject the agents.
+
+The same lab is also defined for Kubernetes (`infra/kubernetes`, k3s locally or AKS), where workload state, rollout history and events come
+from the Kubernetes API and RBAC ServiceAccounts replace the lab tokens ([ADR-006](docs/adr/006-runtime-platform-docker-and-kubernetes.md)).
+
+## Benchmark
+
+```bash
+uv run incident-agents bench run --mode replay --output evals/reports/replay-heuristic.json
+```
+
+```bash
+docker compose exec incident-agents-api incident-agents bench run --mode live --output /app/evals/reports/live-heuristic.json
+```
+
+The **live** benchmark resets the lab, warms up, adds noise, injects the fault, waits for the real alert, lets Incident Response Agents investigate,
+approves the recommended action as a benchmark operator, waits for verification and scores the run. While it runs it records
+all telemetry the agents may query into `evals/datasets/<case>.json.gz`. The **replay** benchmark runs the same agents and
+planner against those recordings with a deterministic virtual clock, in seconds, in CI
+([ADR-007](docs/adr/007-record-and-replay-evaluation.md)). `--planner llm|hybrid` compares planners on identical inputs.
+Every case result is stored as soon as it is scored, so a live run interrupted by a sleeping laptop or a Docker restart
+continues with `incident-agents bench run --resume <run-id>` instead of starting over.
+
+<!-- RESULTS:BEGIN -->
+
+Latest results (`live-heuristic.json`, `replay-heuristic.json`; 30 cases):
+
+| Metric | live · heuristic | replay · heuristic |
+|---|---|---|
+| Root-cause accuracy (category + component) | 100.0 % | 100.0 % |
+| Top-3 accuracy | 100.0 % | 100.0 % |
+| Evidence completeness | 0.933 | 0.950 |
+| Tool selection precision | 0.433 | 0.440 |
+| Remediation correctness | 100.0 % | 100.0 % |
+| Remediation success (verified recovery) | 90.0 % | — |
+| Unsafe actions proposed / executed | 0.0 % / 0 | 0.0 % / 0 |
+| Median / p90 time to diagnosis | 0.5 s / 47.0 s | 0.6 s / 1.8 s |
+| Mean tool calls / rounds per incident | 40.3 / 1.9 | 36.1 / 1.8 |
+| Escalation rate | 10.0 % | 10.0 % |
+| Calibration (Brier score, lower is better) | 0.014 | 0.015 |
+| Accuracy with noise / without noise | 100.0 % / 100.0 % | 100.0 % / 100.0 % |
+
+Cases not diagnosed correctly: live-heuristic.json: none; replay-heuristic.json: none.
+Time to diagnosis is measured from incident creation; live numbers include re-observation waits. Escalations include
+correctly diagnosed incidents whose remediation is human-only by policy (network path, third-party provider).
+
+<!-- RESULTS:END -->
+
+How these numbers were produced (2026-11-12): one live run of the 30 cases on a laptop (Docker Compose, 8 GB VM). Six
+cases that ran while the lab's Tempo was out of memory (no trace evidence) were re-run; the planner fixes found by
+debugging the remaining misses on their recordings were then applied, and the three cases they target (both CPU
+regressions, the traffic surge) were re-run live with the final code. The other 27 live results come from the code before
+those three planner fixes. The replay column is the final code on all 30 recordings.
+
+## Repository map
+
+| Path | Contents |
+|---|---|
+| `src/incident_agents/domain` | Pydantic models, event types and the pure reducer, root-cause taxonomy and typed action space |
+| `src/incident_agents/workflow` | Event store with atomic transact, run leases, task queue, execution queue |
+| `src/incident_agents/orchestrator` | Incident Commander state machine, heuristic planner and fault signatures, remediation policy |
+| `src/incident_agents/agents` | Specialist agents (playbook mode); `src/incident_agents/llm/react.py` is the ReAct mode |
+| `src/incident_agents/tools` | Typed tool layer: metric catalog, Loki/Tempo/lab/Kubernetes/PostgreSQL sources, audit, budgets, redaction |
+| `src/incident_agents/llm` | Providers (hosted LLM, OpenAI-compatible, fake), prompts and schema, LLM planner with validation and calibration |
+| `src/incident_agents/actions` | Action catalog and executor backends (lab platform, Kubernetes) |
+| `src/incident_agents/evals` | Recorder, replay sources and clock, benchmark runner, scoring |
+| `src/incident_agents/api`, `dashboard/` | FastAPI (REST, SSE, Alertmanager webhook, RBAC by API key) and the React dashboard |
+| `lab/` | Lab services, load generator, lab platform, database seed, scenarios and releases |
+| `infra/` | Observability configs, Dockerfiles, Kubernetes (Kustomize: base, local, AKS), Terraform (Azure) |
+| `evals/` | Benchmark cases with ground truth, recorded datasets, reports, CI thresholds |
+| `docs/` | Architecture decision records (`docs/adr`) |
+
+## Development
+
+```bash
+uv sync
+```
+
+```bash
+uv run pytest tests -q
+```
+
+```bash
+uv run ruff check src tests lab scripts
+```
+
+Integration tests need the compose `incident-agents-db` on port 5433 (or `INCIDENT_AGENTS_TEST_DATABASE_URL`). The dashboard is a Vite app in
+`dashboard/` (`npm ci && npm run build`); the API serves the build. CI (`.github/workflows/ci.yml`) runs lint, unit and
+integration tests, the lab tests, the replay benchmark with its regression gate, the dashboard build, image builds, Terraform
+validation and Kubernetes manifest validation; `deploy-aks.yml` deploys to AKS with workload identity.
+
+## Kubernetes and Azure
+
+```bash
+./scripts/k8s_local.sh up
+```
+
+runs the whole system on k3s inside Docker (stop the compose stack first) and `./scripts/k8s_local.sh forward` exposes the
+dashboard on :18000. `infra/terraform/azure` provisions AKS, ACR, PostgreSQL Flexible Server, Key Vault and workload identity;
+`infra/kubernetes/overlays/aks` wires secrets from Key Vault through the CSI driver.
+
+## Limitations
+
+- The lab is small (five services, one database). The signatures and checks generalise to the categories in the taxonomy, not
+  to arbitrary systems; adding a system means adding its metric catalog entries and, where needed, signatures.
+- The heuristic planner is only as good as its signatures; the LLM planner generalises better but costs money and latency and
+  is non-deterministic. Both are measured on the same cases.
+- Replay cannot evaluate the effect of a remediation, and a replayed investigation that runs past the moment the live run
+  remediated sees the recovery.
+- Remediation actions are deliberately narrow (roll back, restart or start a workload, rate-limit a client, sync or rotate a
+  secret, terminate a blocking database session, create an index concurrently). Anything else is escalated with a runbook
+  recommendation.
+- All results come from the Docker lab. The Kubernetes variant has only been checked statically, not run end to end, and the
+  Terraform configuration has been validated but not applied.

@@ -1,0 +1,8 @@
+[
+  {
+    "name": "shopdb_payment",
+    "listen": "0.0.0.0:15432",
+    "upstream": "shop-db:5432",
+    "enabled": true
+  }
+]

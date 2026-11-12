@@ -1,0 +1,15 @@
+{
+  "report": {
+    "loadgen": "ok",
+    "bank": "ok",
+    "toxiproxy": "ok",
+    "jobs": "ok",
+    "secrets": "ok",
+    "database": "ok",
+    "workloads": {
+      "auth": "redeployed"
+    },
+    "healthy": true
+  },
+  "at": 1794358088.5222669
+}

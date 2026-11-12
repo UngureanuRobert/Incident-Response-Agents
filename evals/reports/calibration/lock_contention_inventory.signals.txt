@@ -1,0 +1,54 @@
+### lock_contention_inventory
+02:55:19
+  5xx ratio:
+    {"route": "/api/products/{product_id}"} = 0.000
+    {"route": "/api/products"} = 0.000
+    {"route": "/api/checkout"} = 0.747
+    {"route": "/api/login"} = 0.000
+    {"route": "/api/orders"} = 0.000
+  p95 (s):
+    {"route": "/api/products"} = 0.024
+    {"route": "/api/login"} = 0.036
+    {"route": "/api/checkout"} = 3.394
+    {"route": "/api/orders"} = 1.160
+    {"route": "/api/products/{product_id}"} = 0.030
+  pool in use:
+    {"pool": "auth", "service": "auth"} = 0.000
+    {"pool": "payment", "service": "payment"} = 1.000
+    {"pool": "checkout", "service": "checkout"} = 10.000
+    {"pool": "catalog", "service": "catalog"} = 0.000
+  pool waiting:
+    {"pool": "auth", "service": "auth"} = 0.000
+    {"pool": "payment", "service": "payment"} = 0.000
+    {"pool": "checkout", "service": "checkout"} = 2.000
+    {"pool": "catalog", "service": "catalog"} = 0.000
+  cpu (cores):
+    {"workload": "auth"} = 0.081
+    {"workload": "payment"} = 0.072
+    {"workload": "gateway"} = 0.174
+    {"workload": "checkout"} = 0.125
+    {"workload": "catalog"} = 0.104
+    {"workload": "shop-db"} = 0.037
+    {"workload": "redis"} = 0.015
+    {"workload": "inventory-reconcile"} = 0.000
+  mem (MiB):
+    {"workload": "auth"} = 67.465
+    {"workload": "payment"} = 66.457
+    {"workload": "gateway"} = 77.762
+    {"workload": "checkout"} = 90.004
+    {"workload": "catalog"} = 66.715
+    {"workload": "shop-db"} = 96.680
+    {"workload": "redis"} = 7.875
+    {"workload": "inventory-reconcile"} = 1.629
+  alerts:
+    {"alertname": "GatewayErrorRateHigh", "alertstate": "firing", "route": "/api/checkout", "severity": "critical", "slo": "availability"} = 1.000
+    {"alertname": "GatewayLatencyHigh", "alertstate": "firing", "route": "/api/checkout", "severity": "high", "slo": "latency"} = 1.000
+    {"alertname": "GatewayLatencyHigh", "alertstate": "firing", "route": "/api/orders", "severity": "high", "slo": "latency"} = 1.000
+### error logs (last 2m)
+{"status":"success","data":{"resultType":"matrix","result":[{"metric":{"service":"checkout"},"values":[[1794358500,"422"],[1794358560,"568"]]},{"metric":{"service":"gateway"},"values":[[1794358500,"211"],[1794358560,"284"]]}],"stats":{"summary":{"bytesProcessedPerSecond":53763777,"linesProcessedPerSecond":150303,"totalBytesProcessed":537266,"totalLinesProcessed":1502,"execTime":0.009993085,"queueTime":0.000411844,"subqueries":0,"totalEntriesReturned":2,"splits":0,"shards":1,"totalPostFilterLines":1502,"totalStructuredMetadataBytesProcessed":29000},"querier":{"store":{"totalChunksRef":0,"totalC
+   checkout {"ts": "2026-11-11T00:55:19.774Z", "level": "error", "service": "checkout", "version": "2.1.0", "logger": "checkout", "msg": "inventory reservation failed", "trace_id": "fcf8357d57c47739289f5428f798b038", "span_id": "47cc4da243d54038", "error_type": "LockNotAv
+   checkout {"ts": "2026-11-11T00:55:19.400Z", "level": "error", "service": "checkout", "version": "2.1.0", "logger": "checkout", "msg": "inventory reservation failed", "trace_id": "f23d97d39ba102ed9276cbe9990f372a", "span_id": "e66789a544c3f959", "error_type": "LockNotAv
+   checkout {"ts": "2026-11-11T00:55:19.773Z", "level": "warning", "service": "checkout", "version": "2.1.0", "logger": "psycopg.pool", "msg": "rolling back returned connection: <psycopg.AsyncConnection [INERROR] (host=shop-db user=checkout_user database=shop) at 0x707698
+   checkout {"ts": "2026-11-11T00:55:19.399Z", "level": "warning", "service": "checkout", "version": "2.1.0", "logger": "psycopg.pool", "msg": "rolling back returned connection: <psycopg.AsyncConnection [INERROR] (host=shop-db user=checkout_user database=shop) at 0x707698
+   gateway {"ts": "2026-11-11T00:55:19.778Z", "level": "warning", "service": "gateway", "version": "1.8.0", "logger": "gateway", "msg": "upstream returned error", "trace_id": "fcf8357d57c47739289f5428f798b038", "span_id": "c4eaee09dd3e5c37", "peer": "checkout", "status":
+   gateway {"ts": "2026-11-11T00:55:19.403Z", "level": "warning", "service": "gateway", "version": "1.8.0", "logger": "gateway", "msg": "upstream returned error", "trace_id": "f23d97d39ba102ed9276cbe9990f372a", "span_id": "53571f493b0b0db0", "peer": "checkout", "status":

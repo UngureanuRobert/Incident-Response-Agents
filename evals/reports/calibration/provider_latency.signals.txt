@@ -1,0 +1,51 @@
+### provider_latency
+18:05:32
+  5xx ratio:
+    {"route": "/api/products/{product_id}"} = 0.000
+    {"route": "/api/login"} = 0.000
+    {"route": "/api/products"} = 0.000
+    {"route": "/api/checkout"} = 0.614
+  p95 (s):
+    {"route": "/api/products"} = 0.037
+    {"route": "/api/products/{product_id}"} = 0.045
+    {"route": "/api/login"} = 0.700
+    {"route": "/api/checkout"} = 9.147
+    {"route": "/api/orders"} = 0.049
+  pool in use:
+    {"pool": "payment", "service": "payment"} = 18.000
+    {"pool": "checkout", "service": "checkout"} = 0.000
+    {"pool": "catalog", "service": "catalog"} = 0.000
+    {"pool": "auth", "service": "auth"} = 0.000
+  pool waiting:
+    {"pool": "payment", "service": "payment"} = 0.000
+    {"pool": "checkout", "service": "checkout"} = 0.000
+    {"pool": "catalog", "service": "catalog"} = 0.000
+    {"pool": "auth", "service": "auth"} = 0.000
+  cpu (cores):
+    {"workload": "checkout"} = 0.166
+    {"workload": "payment"} = 0.143
+    {"workload": "catalog"} = 0.133
+    {"workload": "auth"} = 0.102
+    {"workload": "gateway"} = 0.199
+    {"workload": "shop-db"} = 0.056
+    {"workload": "redis"} = 0.014
+  mem (MiB):
+    {"workload": "checkout"} = 72.582
+    {"workload": "payment"} = 71.891
+    {"workload": "catalog"} = 66.414
+    {"workload": "auth"} = 68.254
+    {"workload": "gateway"} = 86.297
+    {"workload": "shop-db"} = 87.578
+    {"workload": "redis"} = 8.148
+  alerts:
+    {"alertname": "GatewayLatencyHigh", "alertstate": "firing", "route": "/api/login", "severity": "high", "slo": "latency"} = 1.000
+    {"alertname": "GatewayLatencyHigh", "alertstate": "firing", "route": "/api/checkout", "severity": "high", "slo": "latency"} = 1.000
+    {"alertname": "GatewayErrorRateHigh", "alertstate": "firing", "route": "/api/checkout", "severity": "critical", "slo": "availability"} = 1.000
+### error logs (last 2m)
+{"status":"success","data":{"resultType":"matrix","result":[{"metric":{"service":"checkout"},"values":[[1794413100,"147"],[1794413160,"231"]]},{"metric":{"service":"gateway"},"values":[[1794413100,"147"],[1794413160,"231"]]},{"metric":{"service":"payment"},"values":[[1794413100,"114"],[1794413160,"197"]]}],"stats":{"summary":{"bytesProcessedPerSecond":4911386,"linesProcessedPerSecond":15260,"totalBytesProcessed":217557,"totalLinesProcessed":676,"execTime":0.044296454,"queueTime":0.000275867,"subqueries":0,"totalEntriesReturned":3,"splits":0,"shards":1,"totalPostFilterLines":676,"totalStructure
+   checkout {"ts": "2026-11-11T16:05:32.745Z", "level": "error", "service": "checkout", "version": "2.1.0", "logger": "checkout", "msg": "payment call failed", "trace_id": "049d3494a34f7be6b8dc1a06fc1fe0ad", "span_id": "78761e5377ad5aa5", "peer": "payment", "error_type": 
+   checkout {"ts": "2026-11-11T16:05:32.231Z", "level": "error", "service": "checkout", "version": "2.1.0", "logger": "checkout", "msg": "payment call failed", "trace_id": "c8c9ef601a1a89c9c4cadf8de8799364", "span_id": "45d1b965ab89c248", "peer": "payment", "error_type": 
+   gateway {"ts": "2026-11-11T16:05:32.751Z", "level": "warning", "service": "gateway", "version": "1.8.0", "logger": "gateway", "msg": "upstream returned error", "trace_id": "049d3494a34f7be6b8dc1a06fc1fe0ad", "span_id": "36260b24bf7d2af0", "peer": "checkout", "status":
+   gateway {"ts": "2026-11-11T16:05:32.238Z", "level": "warning", "service": "gateway", "version": "1.8.0", "logger": "gateway", "msg": "upstream returned error", "trace_id": "c8c9ef601a1a89c9c4cadf8de8799364", "span_id": "f87d027d8e78a6d0", "peer": "checkout", "status":
+   payment {"ts": "2026-11-11T16:05:32.743Z", "level": "error", "service": "payment", "version": "2.3.0", "logger": "payment", "msg": "payment provider call failed", "trace_id": "049d3494a34f7be6b8dc1a06fc1fe0ad", "span_id": "1cb851ec8931f963", "peer": "bank-gateway", "e
+   payment {"ts": "2026-11-11T16:05:32.230Z", "level": "error", "service": "payment", "version": "2.3.0", "logger": "payment", "msg": "payment provider call failed", "trace_id": "c8c9ef601a1a89c9c4cadf8de8799364", "span_id": "2c1ff6f64209b846", "peer": "bank-gateway", "e

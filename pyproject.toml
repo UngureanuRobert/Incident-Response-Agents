@@ -1,0 +1,63 @@
+[project]
+name = "incident-agents"
+version = "1.0.0"
+description = "Incident Response Agents - Autonomous Incident Response Agents: multi-agent incident investigation with durable orchestration, evidence-grounded reasoning and approval-gated remediation"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi>=0.115",
+  "uvicorn[standard]>=0.30",
+  "pydantic>=2.7",
+  "pydantic-settings>=2.4",
+  "psycopg[binary,pool]>=3.2",
+  "httpx>=0.27",
+  "pyyaml>=6.0",
+  "typer>=0.12",
+  "prometheus-client>=0.20",
+  "anthropic>=0.60",
+  "openai>=1.50",
+  "kubernetes>=31.0",
+  "opentelemetry-api>=1.27",
+  "opentelemetry-sdk>=1.27",
+  "opentelemetry-exporter-otlp-proto-grpc>=1.27",
+  "opentelemetry-instrumentation-fastapi>=0.48b0",
+  "opentelemetry-instrumentation-httpx>=0.48b0",
+]
+
+[project.scripts]
+incident-agents = "incident_agents.cli:app"
+
+[dependency-groups]
+dev = [
+  "pytest>=8.3",
+  "pytest-asyncio>=0.24",
+  "respx>=0.21",
+  "ruff>=0.6",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/incident_agents"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
+filterwarnings = ["ignore:Overriding the \"event_loop_policy\" fixture:DeprecationWarning", "ignore::pytest.PytestDeprecationWarning"]
+markers = [
+  "integration: needs a PostgreSQL database (INCIDENT_AGENTS_TEST_DATABASE_URL)",
+  "live: needs the running docker compose stack",
+]
+
+[tool.ruff]
+line-length = 130
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "BLE", "UP", "ASYNC", "RUF"]
+ignore = ["RUF001", "RUF002", "RUF003", "B008", "RUF012", "ASYNC109", "E501"]
