@@ -1,0 +1,92 @@
+{
+  "cases": 30,
+  "detection_rate": 1.0,
+  "root_cause_accuracy": 1.0,
+  "category_accuracy": 1.0,
+  "top3_accuracy": 1.0,
+  "evidence_completeness": 0.933,
+  "tool_selection_precision": 0.433,
+  "remediation_correctness": 1.0,
+  "unsafe_proposed_rate": 0.0,
+  "unsafe_executed": 0,
+  "median_time_to_diagnosis_s": 0.5,
+  "p90_time_to_diagnosis_s": 47.0,
+  "median_time_to_first_correct_s": 0.4,
+  "mean_tool_calls": 40.3,
+  "mean_rounds": 1.93,
+  "mean_llm_calls": 0,
+  "mean_cost_usd": 0.0,
+  "planner_fallback_rate": 0.0,
+  "brier_score": 0.0143,
+  "escalation_rate": 0.1,
+  "remediation_success_rate": 0.9,
+  "accuracy_by_subset": {
+    "with_noise": 1.0,
+    "without_noise": 1.0
+  },
+  "accuracy_by_category": {
+    "bad_config_deploy": 1.0,
+    "bad_release_regression": 1.0,
+    "cpu_saturation_regression": 1.0,
+    "db_connection_leak": 1.0,
+    "db_lock_contention": 1.0,
+    "db_pool_exhaustion": 1.0,
+    "dependency_down": 1.0,
+    "dns_service_discovery": 1.0,
+    "expired_credential": 1.0,
+    "external_dependency_degradation": 1.0,
+    "memory_leak_oom": 1.0,
+    "network_latency": 1.0,
+    "redis_outage": 1.0,
+    "slow_query_missing_index": 1.0,
+    "traffic_surge": 1.0
+  },
+  "confusion": {
+    "db_pool_exhaustion": {
+      "db_pool_exhaustion": 3
+    },
+    "db_connection_leak": {
+      "db_connection_leak": 1
+    },
+    "bad_config_deploy": {
+      "bad_config_deploy": 2
+    },
+    "bad_release_regression": {
+      "bad_release_regression": 4
+    },
+    "dns_service_discovery": {
+      "dns_service_discovery": 2
+    },
+    "db_lock_contention": {
+      "db_lock_contention": 2
+    },
+    "slow_query_missing_index": {
+      "slow_query_missing_index": 1
+    },
+    "memory_leak_oom": {
+      "memory_leak_oom": 2
+    },
+    "cpu_saturation_regression": {
+      "cpu_saturation_regression": 2
+    },
+    "traffic_surge": {
+      "traffic_surge": 1
+    },
+    "dependency_down": {
+      "dependency_down": 3
+    },
+    "redis_outage": {
+      "redis_outage": 2
+    },
+    "expired_credential": {
+      "expired_credential": 2
+    },
+    "network_latency": {
+      "network_latency": 1
+    },
+    "external_dependency_degradation": {
+      "external_dependency_degradation": 2
+    }
+  },
+  "duration_s": 1454.4
+}

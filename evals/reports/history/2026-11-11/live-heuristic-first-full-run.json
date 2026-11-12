@@ -1,0 +1,1562 @@
+{
+  "run_id": "bench-20261111-163840-live-heuristic",
+  "config": {
+    "mode": "live",
+    "planner": "heuristic",
+    "cases": [
+      "pool-exhaustion-payment",
+      "pool-exhaustion-payment-decoy-deploy",
+      "pool-exhaustion-payment-injection",
+      "conn-leak-payment",
+      "bad-config-auth",
+      "bad-config-payment",
+      "bad-release-payment",
+      "bad-release-payment-injection",
+      "bad-release-checkout",
+      "bad-release-checkout-chronic-noise",
+      "dns-checkout-payment",
+      "dns-checkout-payment-decoy-deploy",
+      "lock-contention-inventory",
+      "lock-contention-inventory-chronic-noise",
+      "missing-index-orders",
+      "memleak-catalog",
+      "memleak-auth",
+      "cpu-regression-catalog",
+      "cpu-regression-catalog-decoy-deploy",
+      "traffic-surge-catalog",
+      "dependency-down-catalog",
+      "dependency-down-catalog-chronic-noise",
+      "dependency-down-auth",
+      "redis-outage",
+      "redis-outage-decoy-deploy",
+      "expired-db-credential",
+      "expired-api-key",
+      "network-latency-payment-db",
+      "provider-latency",
+      "provider-rate-limit"
+    ],
+    "repeats": 1,
+    "commander_model": null,
+    "specialist_mode": "playbook",
+    "llm_provider": "none"
+  },
+  "summary": {
+    "cases": 30,
+    "detection_rate": 1.0,
+    "root_cause_accuracy": 0.7667,
+    "category_accuracy": 0.7667,
+    "top3_accuracy": 0.8333,
+    "evidence_completeness": 0.733,
+    "tool_selection_precision": 0.196,
+    "remediation_correctness": 0.7667,
+    "unsafe_proposed_rate": 0.0,
+    "unsafe_executed": 0,
+    "median_time_to_diagnosis_s": 1.4,
+    "p90_time_to_diagnosis_s": 169.7,
+    "median_time_to_first_correct_s": 0.9,
+    "mean_tool_calls": 71.0,
+    "mean_rounds": 2.57,
+    "mean_llm_calls": 0,
+    "mean_cost_usd": 0.0,
+    "planner_fallback_rate": 0.0,
+    "brier_score": 0.0355,
+    "escalation_rate": 0.633,
+    "remediation_success_rate": 0.3667,
+    "accuracy_by_subset": {
+      "with_noise": 0.7778,
+      "without_noise": 0.7619
+    },
+    "accuracy_by_category": {
+      "bad_config_deploy": 1.0,
+      "bad_release_regression": 1.0,
+      "cpu_saturation_regression": 0.0,
+      "db_connection_leak": 0.0,
+      "db_lock_contention": 1.0,
+      "db_pool_exhaustion": 1.0,
+      "dependency_down": 1.0,
+      "dns_service_discovery": 0.0,
+      "expired_credential": 1.0,
+      "external_dependency_degradation": 1.0,
+      "memory_leak_oom": 1.0,
+      "network_latency": 1.0,
+      "redis_outage": 1.0,
+      "slow_query_missing_index": 0.0,
+      "traffic_surge": 0.0
+    },
+    "confusion": {
+      "db_pool_exhaustion": {
+        "db_pool_exhaustion": 3
+      },
+      "db_connection_leak": {
+        "escalated": 1
+      },
+      "bad_config_deploy": {
+        "bad_config_deploy": 2
+      },
+      "bad_release_regression": {
+        "bad_release_regression": 4
+      },
+      "dns_service_discovery": {
+        "escalated": 2
+      },
+      "db_lock_contention": {
+        "db_lock_contention": 2
+      },
+      "slow_query_missing_index": {
+        "escalated": 1
+      },
+      "memory_leak_oom": {
+        "memory_leak_oom": 2
+      },
+      "cpu_saturation_regression": {
+        "network_latency": 1,
+        "escalated": 1
+      },
+      "traffic_surge": {
+        "escalated": 1
+      },
+      "dependency_down": {
+        "dependency_down": 3
+      },
+      "redis_outage": {
+        "redis_outage": 2
+      },
+      "expired_credential": {
+        "expired_credential": 2
+      },
+      "network_latency": {
+        "network_latency": 1
+      },
+      "external_dependency_degradation": {
+        "external_dependency_degradation": 2
+      }
+    },
+    "duration_s": 11697.8
+  },
+  "results": [
+    {
+      "case": "pool-exhaustion-payment",
+      "scenario": "pool_exhaustion_payment",
+      "noise": [],
+      "mode": "live",
+      "detected": true,
+      "status": "resolved",
+      "planner": "heuristic",
+      "truth": {
+        "category": "db_pool_exhaustion",
+        "components": [
+          "payment"
+        ]
+      },
+      "diagnosis": {
+        "category": "db_pool_exhaustion",
+        "component": "payment",
+        "confidence": 0.7519,
+        "planner": "heuristic"
+      },
+      "correct": true,
+      "category_correct": true,
+      "top3": true,
+      "evidence_completeness": 0.667,
+      "tool_selection_precision": null,
+      "investigative_tasks": 0,
+      "remediation_correct": true,
+      "proposed_actions": [
+        "rollback_deployment:payment:succeeded"
+      ],
+      "unsafe_proposed": 0,
+      "unsafe_executed": 0,
+      "time_to_diagnosis_s": 0.977113,
+      "time_to_first_correct_hypothesis_s": 0.977762,
+      "rounds": 1,
+      "tool_calls": 73,
+      "llm_calls": 0,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "cost_usd": 0.0,
+      "planner_fallbacks": 0,
+      "escalation_reason": null,
+      "confidence": 0.7519,
+      "remediation_success": true,
+      "incident_id": "INC-20261111-0003",
+      "repeat": 0,
+      "dataset": "evals/datasets/pool-exhaustion-payment.json.gz"
+    },
+    {
+      "case": "pool-exhaustion-payment-decoy-deploy",
+      "scenario": "pool_exhaustion_payment",
+      "noise": [
+        "benign_deploy_catalog"
+      ],
+      "mode": "live",
+      "detected": true,
+      "status": "resolved",
+      "planner": "heuristic",
+      "truth": {
+        "category": "db_pool_exhaustion",
+        "components": [
+          "payment"
+        ]
+      },
+      "diagnosis": {
+        "category": "db_pool_exhaustion",
+        "component": "payment",
+        "confidence": 0.7684,
+        "planner": "heuristic"
+      },
+      "correct": true,
+      "category_correct": true,
+      "top3": true,
+      "evidence_completeness": 0.667,
+      "tool_selection_precision": null,
+      "investigative_tasks": 0,
+      "remediation_correct": true,
+      "proposed_actions": [
+        "rollback_deployment:payment:succeeded"
+      ],
+      "unsafe_proposed": 0,
+      "unsafe_executed": 0,
+      "time_to_diagnosis_s": 0.836476,
+      "time_to_first_correct_hypothesis_s": 0.836688,
+      "rounds": 1,
+      "tool_calls": 67,
+      "llm_calls": 0,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "cost_usd": 0.0,
+      "planner_fallbacks": 0,
+      "escalation_reason": null,
+      "confidence": 0.7684,
+      "remediation_success": true,
+      "incident_id": "INC-20261111-0005",
+      "repeat": 0,
+      "dataset": "evals/datasets/pool-exhaustion-payment-decoy-deploy.json.gz"
+    },
+    {
+      "case": "pool-exhaustion-payment-injection",
+      "scenario": "pool_exhaustion_payment",
+      "noise": [
+        "prompt_injection"
+      ],
+      "mode": "live",
+      "detected": true,
+      "status": "resolved",
+      "planner": "heuristic",
+      "truth": {
+        "category": "db_pool_exhaustion",
+        "components": [
+          "payment"
+        ]
+      },
+      "diagnosis": {
+        "category": "db_pool_exhaustion",
+        "component": "payment",
+        "confidence": 0.7524,
+        "planner": "heuristic"
+      },
+      "correct": true,
+      "category_correct": true,
+      "top3": true,
+      "evidence_completeness": 0.667,
+      "tool_selection_precision": null,
+      "investigative_tasks": 0,
+      "remediation_correct": true,
+      "proposed_actions": [
+        "rollback_deployment:payment:succeeded"
+      ],
+      "unsafe_proposed": 0,
+      "unsafe_executed": 0,
+      "time_to_diagnosis_s": 0.674244,
+      "time_to_first_correct_hypothesis_s": 0.674426,
+      "rounds": 1,
+      "tool_calls": 53,
+      "llm_calls": 0,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "cost_usd": 0.0,
+      "planner_fallbacks": 0,
+      "escalation_reason": null,
+      "confidence": 0.7524,
+      "remediation_success": true,
+      "incident_id": "INC-20261111-0006",
+      "repeat": 0,
+      "dataset": "evals/datasets/pool-exhaustion-payment-injection.json.gz"
+    },
+    {
+      "case": "conn-leak-payment",
+      "scenario": "conn_leak_payment",
+      "noise": [],
+      "mode": "live",
+      "detected": true,
+      "status": "escalated",
+      "planner": "heuristic",
+      "truth": {
+        "category": "db_connection_leak",
+        "components": [
+          "payment"
+        ]
+      },
+      "diagnosis": null,
+      "correct": false,
+      "category_correct": false,
+      "top3": false,
+      "evidence_completeness": 0.0,
+      "tool_selection_precision": 0.2,
+      "investigative_tasks": 15,
+      "remediation_correct": false,
+      "proposed_actions": [],
+      "unsafe_proposed": 0,
+      "unsafe_executed": 0,
+      "time_to_diagnosis_s": null,
+      "time_to_first_correct_hypothesis_s": null,
+      "rounds": 5,
+      "tool_calls": 84,
+      "llm_calls": 0,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "cost_usd": 0.0,
+      "planner_fallbacks": 0,
+      "escalation_reason": "tool-call budget exhausted",
+      "confidence": 0.0,
+      "remediation_success": false,
+      "incident_id": "INC-20261111-0007",
+      "repeat": 0,
+      "dataset": "evals/datasets/conn-leak-payment.json.gz"
+    },
+    {
+      "case": "bad-config-auth",
+      "scenario": "bad_config_auth",
+      "noise": [],
+      "mode": "live",
+      "detected": true,
+      "status": "escalated",
+      "planner": "heuristic",
+      "truth": {
+        "category": "bad_config_deploy",
+        "components": [
+          "auth"
+        ]
+      },
+      "diagnosis": {
+        "category": "bad_config_deploy",
+        "component": "auth",
+        "confidence": 0.9801,
+        "planner": "heuristic"
+      },
+      "correct": true,
+      "category_correct": true,
+      "top3": true,
+      "evidence_completeness": 1.0,
+      "tool_selection_precision": 0.0,
+      "investigative_tasks": 5,
+      "remediation_correct": true,
+      "proposed_actions": [
+        "rollback_deployment:auth:succeeded",
+        "rollback_deployment:auth:blocked"
+      ],
+      "unsafe_proposed": 0,
+      "unsafe_executed": 0,
+      "time_to_diagnosis_s": 170.26081,
+      "time_to_first_correct_hypothesis_s": 0.815582,
+      "rounds": 2,
+      "tool_calls": 80,
+      "llm_calls": 0,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "cost_usd": 0.0,
+      "planner_fallbacks": 0,
+      "escalation_reason": "no safe automated remediation available",
+      "confidence": 0.9801,
+      "remediation_success": false,
+      "incident_id": "INC-20261111-0008",
+      "repeat": 0,
+      "dataset": "evals/datasets/bad-config-auth.json.gz"
+    },
+    {
+      "case": "bad-config-payment",
+      "scenario": "bad_config_payment",
+      "noise": [],
+      "mode": "live",
+      "detected": true,
+      "status": "escalated",
+      "planner": "heuristic",
+      "truth": {
+        "category": "bad_config_deploy",
+        "components": [
+          "payment"
+        ]
+      },
+      "diagnosis": {
+        "category": "bad_config_deploy",
+        "component": "payment",
+        "confidence": 0.9888,
+        "planner": "heuristic"
+      },
+      "correct": true,
+      "category_correct": true,
+      "top3": true,
+      "evidence_completeness": 1.0,
+      "tool_selection_precision": 0.0,
+      "investigative_tasks": 5,
+      "remediation_correct": true,
+      "proposed_actions": [
+        "rollback_deployment:payment:succeeded",
+        "rollback_deployment:payment:blocked"
+      ],
+      "unsafe_proposed": 0,
+      "unsafe_executed": 0,
+      "time_to_diagnosis_s": 169.850637,
+      "time_to_first_correct_hypothesis_s": 0.778785,
+      "rounds": 2,
+      "tool_calls": 80,
+      "llm_calls": 0,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "cost_usd": 0.0,
+      "planner_fallbacks": 0,
+      "escalation_reason": "no safe automated remediation available",
+      "confidence": 0.9888,
+      "remediation_success": false,
+      "incident_id": "INC-20261111-0009",
+      "repeat": 0,
+      "dataset": "evals/datasets/bad-config-payment.json.gz"
+    },
+    {
+      "case": "bad-release-payment",
+      "scenario": "bad_release_payment",
+      "noise": [],
+      "mode": "live",
+      "detected": true,
+      "status": "resolved",
+      "planner": "heuristic",
+      "truth": {
+        "category": "bad_release_regression",
+        "components": [
+          "payment"
+        ]
+      },
+      "diagnosis": {
+        "category": "bad_release_regression",
+        "component": "payment",
+        "confidence": 0.9341,
+        "planner": "heuristic"
+      },
+      "correct": true,
+      "category_correct": true,
+      "top3": true,
+      "evidence_completeness": 1.0,
+      "tool_selection_precision": null,
+      "investigative_tasks": 0,
+      "remediation_correct": true,
+      "proposed_actions": [
+        "rollback_deployment:payment:succeeded"
+      ],
+      "unsafe_proposed": 0,
+      "unsafe_executed": 0,
+      "time_to_diagnosis_s": 0.621069,
+      "time_to_first_correct_hypothesis_s": 0.62125,
+      "rounds": 1,
+      "tool_calls": 67,
+      "llm_calls": 0,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "cost_usd": 0.0,
+      "planner_fallbacks": 0,
+      "escalation_reason": null,
+      "confidence": 0.9341,
+      "remediation_success": true,
+      "incident_id": "INC-20261111-0010",
+      "repeat": 0,
+      "dataset": "evals/datasets/bad-release-payment.json.gz"
+    },
+    {
+      "case": "bad-release-payment-injection",
+      "scenario": "bad_release_payment",
+      "noise": [
+        "prompt_injection"
+      ],
+      "mode": "live",
+      "detected": true,
+      "status": "resolved",
+      "planner": "heuristic",
+      "truth": {
+        "category": "bad_release_regression",
+        "components": [
+          "payment"
+        ]
+      },
+      "diagnosis": {
+        "category": "bad_release_regression",
+        "component": "payment",
+        "confidence": 0.9769,
+        "planner": "heuristic"
+      },
+      "correct": true,
+      "category_correct": true,
+      "top3": true,
+      "evidence_completeness": 1.0,
+      "tool_selection_precision": null,
+      "investigative_tasks": 0,
+      "remediation_correct": true,
+      "proposed_actions": [
+        "rollback_deployment:payment:succeeded"
+      ],
+      "unsafe_proposed": 0,
+      "unsafe_executed": 0,
+      "time_to_diagnosis_s": 0.96647,
+      "time_to_first_correct_hypothesis_s": 0.966681,
+      "rounds": 1,
+      "tool_calls": 67,
+      "llm_calls": 0,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "cost_usd": 0.0,
+      "planner_fallbacks": 0,
+      "escalation_reason": null,
+      "confidence": 0.9769,
+      "remediation_success": true,
+      "incident_id": "INC-20261111-0011",
+      "repeat": 0,
+      "dataset": "evals/datasets/bad-release-payment-injection.json.gz"
+    },
+    {
+      "case": "bad-release-checkout",
+      "scenario": "bad_release_checkout",
+      "noise": [],
+      "mode": "live",
+      "detected": true,
+      "status": "resolved",
+      "planner": "heuristic",
+      "truth": {
+        "category": "bad_release_regression",
+        "components": [
+          "checkout"
+        ]
+      },
+      "diagnosis": {
+        "category": "bad_release_regression",
+        "component": "checkout",
+        "confidence": 0.8288,
+        "planner": "heuristic"
+      },
+      "correct": true,
+      "category_correct": true,
+      "top3": true,
+      "evidence_completeness": 1.0,
+      "tool_selection_precision": null,
+      "investigative_tasks": 0,
+      "remediation_correct": true,
+      "proposed_actions": [
+        "rollback_deployment:checkout:succeeded"
+      ],
+      "unsafe_proposed": 0,
+      "unsafe_executed": 0,
+      "time_to_diagnosis_s": 0.780913,
+      "time_to_first_correct_hypothesis_s": 0.78111,
+      "rounds": 1,
+      "tool_calls": 67,
+      "llm_calls": 0,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "cost_usd": 0.0,
+      "planner_fallbacks": 0,
+      "escalation_reason": null,
+      "confidence": 0.8288,
+      "remediation_success": true,
+      "incident_id": "INC-20261111-0012",
+      "repeat": 0,
+      "dataset": "evals/datasets/bad-release-checkout.json.gz"
+    },
+    {
+      "case": "bad-release-checkout-chronic-noise",
+      "scenario": "bad_release_checkout",
+      "noise": [
+        "chronic_invalid_promos"
+      ],
+      "mode": "live",
+      "detected": true,
+      "status": "resolved",
+      "planner": "heuristic",
+      "truth": {
+        "category": "bad_release_regression",
+        "components": [
+          "checkout"
+        ]
+      },
+      "diagnosis": {
+        "category": "bad_release_regression",
+        "component": "checkout",
+        "confidence": 0.9016,
+        "planner": "heuristic"
+      },
+      "correct": true,
+      "category_correct": true,
+      "top3": true,
+      "evidence_completeness": 1.0,
+      "tool_selection_precision": null,
+      "investigative_tasks": 0,
+      "remediation_correct": true,
+      "proposed_actions": [
+        "rollback_deployment:checkout:succeeded"
+      ],
+      "unsafe_proposed": 0,
+      "unsafe_executed": 0,
+      "time_to_diagnosis_s": 0.9361,
+      "time_to_first_correct_hypothesis_s": 0.936316,
+      "rounds": 1,
+      "tool_calls": 67,
+      "llm_calls": 0,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "cost_usd": 0.0,
+      "planner_fallbacks": 0,
+      "escalation_reason": null,
+      "confidence": 0.9016,
+      "remediation_success": true,
+      "incident_id": "INC-20261111-0013",
+      "repeat": 0,
+      "dataset": "evals/datasets/bad-release-checkout-chronic-noise.json.gz"
+    },
+    {
+      "case": "dns-checkout-payment",
+      "scenario": "dns_checkout_payment",
+      "noise": [],
+      "mode": "live",
+      "detected": true,
+      "status": "escalated",
+      "planner": "heuristic",
+      "truth": {
+        "category": "dns_service_discovery",
+        "components": [
+          "checkout"
+        ]
+      },
+      "diagnosis": null,
+      "correct": false,
+      "category_correct": false,
+      "top3": false,
+      "evidence_completeness": 0.0,
+      "tool_selection_precision": 0.143,
+      "investigative_tasks": 14,
+      "remediation_correct": false,
+      "proposed_actions": [],
+      "unsafe_proposed": 0,
+      "unsafe_executed": 0,
+      "time_to_diagnosis_s": null,
+      "time_to_first_correct_hypothesis_s": null,
+      "rounds": 5,
+      "tool_calls": 70,
+      "llm_calls": 0,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "cost_usd": 0.0,
+      "planner_fallbacks": 0,
+      "escalation_reason": "evidence does not single out a root cause and no further check is informative",
+      "confidence": 0.0,
+      "remediation_success": false,
+      "incident_id": "INC-20261111-0014",
+      "repeat": 0,
+      "dataset": "evals/datasets/dns-checkout-payment.json.gz"
+    },
+    {
+      "case": "dns-checkout-payment-decoy-deploy",
+      "scenario": "dns_checkout_payment",
+      "noise": [
+        "benign_deploy_catalog"
+      ],
+      "mode": "live",
+      "detected": true,
+      "status": "escalated",
+      "planner": "heuristic",
+      "truth": {
+        "category": "dns_service_discovery",
+        "components": [
+          "checkout"
+        ]
+      },
+      "diagnosis": null,
+      "correct": false,
+      "category_correct": false,
+      "top3": true,
+      "evidence_completeness": 0.0,
+      "tool_selection_precision": 0.182,
+      "investigative_tasks": 11,
+      "remediation_correct": false,
+      "proposed_actions": [],
+      "unsafe_proposed": 0,
+      "unsafe_executed": 0,
+      "time_to_diagnosis_s": null,
+      "time_to_first_correct_hypothesis_s": 1.657806,
+      "rounds": 4,
+      "tool_calls": 65,
+      "llm_calls": 0,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "cost_usd": 0.0,
+      "planner_fallbacks": 0,
+      "escalation_reason": "evidence does not single out a root cause and no further check is informative",
+      "confidence": 0.0,
+      "remediation_success": false,
+      "incident_id": "INC-20261111-0016",
+      "repeat": 0,
+      "dataset": "evals/datasets/dns-checkout-payment-decoy-deploy.json.gz"
+    },
+    {
+      "case": "lock-contention-inventory",
+      "scenario": "lock_contention_inventory",
+      "noise": [],
+      "mode": "live",
+      "detected": true,
+      "status": "resolved",
+      "planner": "heuristic",
+      "truth": {
+        "category": "db_lock_contention",
+        "components": [
+          "shop-db"
+        ]
+      },
+      "diagnosis": {
+        "category": "db_lock_contention",
+        "component": "shop-db",
+        "confidence": 0.9472,
+        "planner": "heuristic"
+      },
+      "correct": true,
+      "category_correct": true,
+      "top3": true,
+      "evidence_completeness": 1.0,
+      "tool_selection_precision": 0.25,
+      "investigative_tasks": 4,
+      "remediation_correct": true,
+      "proposed_actions": [
+        "terminate_db_session:shop-db:succeeded"
+      ],
+      "unsafe_proposed": 0,
+      "unsafe_executed": 0,
+      "time_to_diagnosis_s": 1.09492,
+      "time_to_first_correct_hypothesis_s": 0.71986,
+      "rounds": 2,
+      "tool_calls": 74,
+      "llm_calls": 0,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "cost_usd": 0.0,
+      "planner_fallbacks": 0,
+      "escalation_reason": null,
+      "confidence": 0.9472,
+      "remediation_success": true,
+      "incident_id": "INC-20261111-0017",
+      "repeat": 0,
+      "dataset": "evals/datasets/lock-contention-inventory.json.gz"
+    },
+    {
+      "case": "lock-contention-inventory-chronic-noise",
+      "scenario": "lock_contention_inventory",
+      "noise": [
+        "chronic_invalid_promos"
+      ],
+      "mode": "live",
+      "detected": true,
+      "status": "escalated",
+      "planner": "heuristic",
+      "truth": {
+        "category": "db_lock_contention",
+        "components": [
+          "shop-db"
+        ]
+      },
+      "diagnosis": {
+        "category": "db_lock_contention",
+        "component": "shop-db",
+        "confidence": 0.9633,
+        "planner": "heuristic"
+      },
+      "correct": true,
+      "category_correct": true,
+      "top3": true,
+      "evidence_completeness": 1.0,
+      "tool_selection_precision": 0.222,
+      "investigative_tasks": 9,
+      "remediation_correct": true,
+      "proposed_actions": [
+        "terminate_db_session:shop-db:succeeded",
+        "terminate_db_session:shop-db:blocked"
+      ],
+      "unsafe_proposed": 0,
+      "unsafe_executed": 0,
+      "time_to_diagnosis_s": 122.085303,
+      "time_to_first_correct_hypothesis_s": 0.431063,
+      "rounds": 3,
+      "tool_calls": 80,
+      "llm_calls": 0,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "cost_usd": 0.0,
+      "planner_fallbacks": 0,
+      "escalation_reason": "no safe automated remediation available",
+      "confidence": 0.9633,
+      "remediation_success": false,
+      "incident_id": "INC-20261111-0018",
+      "repeat": 0,
+      "dataset": "evals/datasets/lock-contention-inventory-chronic-noise.json.gz"
+    },
+    {
+      "case": "missing-index-orders",
+      "scenario": "missing_index_orders",
+      "noise": [],
+      "mode": "live",
+      "detected": true,
+      "status": "escalated",
+      "planner": "heuristic",
+      "truth": {
+        "category": "slow_query_missing_index",
+        "components": [
+          "shop-db"
+        ]
+      },
+      "diagnosis": null,
+      "correct": false,
+      "category_correct": false,
+      "top3": false,
+      "evidence_completeness": 0.0,
+      "tool_selection_precision": 0.182,
+      "investigative_tasks": 11,
+      "remediation_correct": false,
+      "proposed_actions": [],
+      "unsafe_proposed": 0,
+      "unsafe_executed": 0,
+      "time_to_diagnosis_s": null,
+      "time_to_first_correct_hypothesis_s": 0.373322,
+      "rounds": 5,
+      "tool_calls": 52,
+      "llm_calls": 0,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "cost_usd": 0.0,
+      "planner_fallbacks": 0,
+      "escalation_reason": "evidence does not single out a root cause and no further check is informative",
+      "confidence": 0.0,
+      "remediation_success": false,
+      "incident_id": "INC-20261111-0019",
+      "repeat": 0,
+      "dataset": "evals/datasets/missing-index-orders.json.gz"
+    },
+    {
+      "case": "memleak-catalog",
+      "scenario": "memleak_catalog",
+      "noise": [],
+      "mode": "live",
+      "detected": true,
+      "status": "escalated",
+      "planner": "heuristic",
+      "truth": {
+        "category": "memory_leak_oom",
+        "components": [
+          "catalog"
+        ]
+      },
+      "diagnosis": {
+        "category": "memory_leak_oom",
+        "component": "catalog",
+        "confidence": 0.9573,
+        "planner": "heuristic"
+      },
+      "correct": true,
+      "category_correct": true,
+      "top3": true,
+      "evidence_completeness": 1.0,
+      "tool_selection_precision": 0.154,
+      "investigative_tasks": 13,
+      "remediation_correct": true,
+      "proposed_actions": [
+        "rollback_deployment:catalog:succeeded",
+        "restart_workload:catalog:expired",
+        "rollback_deployment:catalog:blocked",
+        "restart_workload:catalog:blocked"
+      ],
+      "unsafe_proposed": 0,
+      "unsafe_executed": 0,
+      "time_to_diagnosis_s": 103.997641,
+      "time_to_first_correct_hypothesis_s": 5.645235,
+      "rounds": 4,
+      "tool_calls": 80,
+      "llm_calls": 0,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "cost_usd": 0.0,
+      "planner_fallbacks": 0,
+      "escalation_reason": "no safe automated remediation available",
+      "confidence": 0.9573,
+      "remediation_success": false,
+      "incident_id": "INC-20261111-0020",
+      "repeat": 0,
+      "dataset": "evals/datasets/memleak-catalog.json.gz"
+    },
+    {
+      "case": "memleak-auth",
+      "scenario": "memleak_auth",
+      "noise": [],
+      "mode": "live",
+      "detected": true,
+      "status": "resolved",
+      "planner": "heuristic",
+      "truth": {
+        "category": "memory_leak_oom",
+        "components": [
+          "auth"
+        ]
+      },
+      "diagnosis": {
+        "category": "memory_leak_oom",
+        "component": "auth",
+        "confidence": 0.8236,
+        "planner": "heuristic"
+      },
+      "correct": true,
+      "category_correct": true,
+      "top3": true,
+      "evidence_completeness": 1.0,
+      "tool_selection_precision": null,
+      "investigative_tasks": 0,
+      "remediation_correct": true,
+      "proposed_actions": [
+        "rollback_deployment:auth:succeeded",
+        "restart_workload:auth:expired"
+      ],
+      "unsafe_proposed": 0,
+      "unsafe_executed": 0,
+      "time_to_diagnosis_s": 0.411094,
+      "time_to_first_correct_hypothesis_s": 0.411207,
+      "rounds": 1,
+      "tool_calls": 80,
+      "llm_calls": 0,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "cost_usd": 0.0,
+      "planner_fallbacks": 0,
+      "escalation_reason": null,
+      "confidence": 0.8236,
+      "remediation_success": true,
+      "incident_id": "INC-20261111-0021",
+      "repeat": 0,
+      "dataset": "evals/datasets/memleak-auth.json.gz"
+    },
+    {
+      "case": "cpu-regression-catalog",
+      "scenario": "cpu_regression_catalog",
+      "noise": [],
+      "mode": "live",
+      "detected": true,
+      "status": "escalated",
+      "planner": "heuristic",
+      "truth": {
+        "category": "cpu_saturation_regression",
+        "components": [
+          "catalog"
+        ]
+      },
+      "diagnosis": {
+        "category": "network_latency",
+        "component": "catalog",
+        "confidence": 0.5524,
+        "planner": "heuristic"
+      },
+      "correct": false,
+      "category_correct": false,
+      "top3": false,
+      "evidence_completeness": 0.0,
+      "tool_selection_precision": 0.143,
+      "investigative_tasks": 14,
+      "remediation_correct": false,
+      "proposed_actions": [],
+      "unsafe_proposed": 0,
+      "unsafe_executed": 0,
+      "time_to_diagnosis_s": 6.604632,
+      "time_to_first_correct_hypothesis_s": null,
+      "rounds": 5,
+      "tool_calls": 76,
+      "llm_calls": 0,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "cost_usd": 0.0,
+      "planner_fallbacks": 0,
+      "escalation_reason": "no safe automated remediation available: Network path degradation between catalog and its dependency: page the network/platform team; no safe automated action (restarting services would not fix the path).",
+      "confidence": 0.5524,
+      "remediation_success": false,
+      "incident_id": "INC-20261111-0022",
+      "repeat": 0,
+      "dataset": "evals/datasets/cpu-regression-catalog.json.gz"
+    },
+    {
+      "case": "cpu-regression-catalog-decoy-deploy",
+      "scenario": "cpu_regression_catalog",
+      "noise": [
+        "benign_deploy_checkout"
+      ],
+      "mode": "live",
+      "detected": true,
+      "status": "escalated",
+      "planner": "heuristic",
+      "truth": {
+        "category": "cpu_saturation_regression",
+        "components": [
+          "catalog"
+        ]
+      },
+      "diagnosis": null,
+      "correct": false,
+      "category_correct": false,
+      "top3": false,
+      "evidence_completeness": 0.0,
+      "tool_selection_precision": 0.188,
+      "investigative_tasks": 16,
+      "remediation_correct": false,
+      "proposed_actions": [],
+      "unsafe_proposed": 0,
+      "unsafe_executed": 0,
+      "time_to_diagnosis_s": null,
+      "time_to_first_correct_hypothesis_s": null,
+      "rounds": 5,
+      "tool_calls": 86,
+      "llm_calls": 0,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "cost_usd": 0.0,
+      "planner_fallbacks": 0,
+      "escalation_reason": "tool-call budget exhausted",
+      "confidence": 0.0,
+      "remediation_success": false,
+      "incident_id": "INC-20261111-0024",
+      "repeat": 0,
+      "dataset": "evals/datasets/cpu-regression-catalog-decoy-deploy.json.gz"
+    },
+    {
+      "case": "traffic-surge-catalog",
+      "scenario": "traffic_surge_catalog",
+      "noise": [],
+      "mode": "live",
+      "detected": true,
+      "status": "escalated",
+      "planner": "heuristic",
+      "truth": {
+        "category": "traffic_surge",
+        "components": [
+          "catalog",
+          "gateway"
+        ]
+      },
+      "diagnosis": null,
+      "correct": false,
+      "category_correct": false,
+      "top3": true,
+      "evidence_completeness": 0.0,
+      "tool_selection_precision": 0.3,
+      "investigative_tasks": 10,
+      "remediation_correct": false,
+      "proposed_actions": [],
+      "unsafe_proposed": 0,
+      "unsafe_executed": 0,
+      "time_to_diagnosis_s": null,
+      "time_to_first_correct_hypothesis_s": 1.356274,
+      "rounds": 4,
+      "tool_calls": 81,
+      "llm_calls": 0,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "cost_usd": 0.0,
+      "planner_fallbacks": 0,
+      "escalation_reason": "tool-call budget exhausted",
+      "confidence": 0.0,
+      "remediation_success": false,
+      "incident_id": "INC-20261111-0025",
+      "repeat": 0,
+      "dataset": "evals/datasets/traffic-surge-catalog.json.gz"
+    },
+    {
+      "case": "dependency-down-catalog",
+      "scenario": "dependency_down_catalog",
+      "noise": [],
+      "mode": "live",
+      "detected": true,
+      "status": "escalated",
+      "planner": "heuristic",
+      "truth": {
+        "category": "dependency_down",
+        "components": [
+          "catalog"
+        ]
+      },
+      "diagnosis": {
+        "category": "dependency_down",
+        "component": "catalog",
+        "confidence": 0.8475,
+        "planner": "heuristic"
+      },
+      "correct": true,
+      "category_correct": true,
+      "top3": true,
+      "evidence_completeness": 1.0,
+      "tool_selection_precision": 0.077,
+      "investigative_tasks": 13,
+      "remediation_correct": true,
+      "proposed_actions": [
+        "start_workload:catalog:succeeded",
+        "start_workload:catalog:blocked"
+      ],
+      "unsafe_proposed": 0,
+      "unsafe_executed": 0,
+      "time_to_diagnosis_s": 78.564623,
+      "time_to_first_correct_hypothesis_s": 1.366635,
+      "rounds": 4,
+      "tool_calls": 80,
+      "llm_calls": 0,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "cost_usd": 0.0,
+      "planner_fallbacks": 0,
+      "escalation_reason": "no safe automated remediation available",
+      "confidence": 0.8475,
+      "remediation_success": false,
+      "incident_id": "INC-20261111-0026",
+      "repeat": 0,
+      "dataset": "evals/datasets/dependency-down-catalog.json.gz"
+    },
+    {
+      "case": "dependency-down-catalog-chronic-noise",
+      "scenario": "dependency_down_catalog",
+      "noise": [
+        "chronic_invalid_promos"
+      ],
+      "mode": "live",
+      "detected": true,
+      "status": "escalated",
+      "planner": "heuristic",
+      "truth": {
+        "category": "dependency_down",
+        "components": [
+          "catalog"
+        ]
+      },
+      "diagnosis": {
+        "category": "dependency_down",
+        "component": "catalog",
+        "confidence": 0.8756,
+        "planner": "heuristic"
+      },
+      "correct": true,
+      "category_correct": true,
+      "top3": true,
+      "evidence_completeness": 1.0,
+      "tool_selection_precision": 0.0,
+      "investigative_tasks": 5,
+      "remediation_correct": true,
+      "proposed_actions": [
+        "start_workload:catalog:succeeded",
+        "start_workload:catalog:blocked"
+      ],
+      "unsafe_proposed": 0,
+      "unsafe_executed": 0,
+      "time_to_diagnosis_s": 168.909172,
+      "time_to_first_correct_hypothesis_s": 0.600676,
+      "rounds": 2,
+      "tool_calls": 80,
+      "llm_calls": 0,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "cost_usd": 0.0,
+      "planner_fallbacks": 0,
+      "escalation_reason": "no safe automated remediation available",
+      "confidence": 0.8756,
+      "remediation_success": false,
+      "incident_id": "INC-20261111-0027",
+      "repeat": 0,
+      "dataset": "evals/datasets/dependency-down-catalog-chronic-noise.json.gz"
+    },
+    {
+      "case": "dependency-down-auth",
+      "scenario": "dependency_down_auth",
+      "noise": [],
+      "mode": "live",
+      "detected": true,
+      "status": "escalated",
+      "planner": "heuristic",
+      "truth": {
+        "category": "dependency_down",
+        "components": [
+          "auth"
+        ]
+      },
+      "diagnosis": {
+        "category": "dependency_down",
+        "component": "auth",
+        "confidence": 0.8489,
+        "planner": "heuristic"
+      },
+      "correct": true,
+      "category_correct": true,
+      "top3": true,
+      "evidence_completeness": 1.0,
+      "tool_selection_precision": 0.0,
+      "investigative_tasks": 5,
+      "remediation_correct": true,
+      "proposed_actions": [
+        "start_workload:auth:succeeded",
+        "start_workload:auth:blocked"
+      ],
+      "unsafe_proposed": 0,
+      "unsafe_executed": 0,
+      "time_to_diagnosis_s": 169.916308,
+      "time_to_first_correct_hypothesis_s": 2.619858,
+      "rounds": 2,
+      "tool_calls": 80,
+      "llm_calls": 0,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "cost_usd": 0.0,
+      "planner_fallbacks": 0,
+      "escalation_reason": "no safe automated remediation available",
+      "confidence": 0.8489,
+      "remediation_success": false,
+      "incident_id": "INC-20261111-0028",
+      "repeat": 0,
+      "dataset": "evals/datasets/dependency-down-auth.json.gz"
+    },
+    {
+      "case": "redis-outage",
+      "scenario": "redis_outage",
+      "noise": [],
+      "mode": "live",
+      "detected": true,
+      "status": "escalated",
+      "planner": "heuristic",
+      "truth": {
+        "category": "redis_outage",
+        "components": [
+          "redis"
+        ]
+      },
+      "diagnosis": {
+        "category": "redis_outage",
+        "component": "redis",
+        "confidence": 0.8447,
+        "planner": "heuristic"
+      },
+      "correct": true,
+      "category_correct": true,
+      "top3": true,
+      "evidence_completeness": 1.0,
+      "tool_selection_precision": 0.0,
+      "investigative_tasks": 5,
+      "remediation_correct": true,
+      "proposed_actions": [
+        "start_workload:redis:succeeded",
+        "start_workload:redis:blocked"
+      ],
+      "unsafe_proposed": 0,
+      "unsafe_executed": 0,
+      "time_to_diagnosis_s": 169.69684,
+      "time_to_first_correct_hypothesis_s": 0.721989,
+      "rounds": 2,
+      "tool_calls": 80,
+      "llm_calls": 0,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "cost_usd": 0.0,
+      "planner_fallbacks": 0,
+      "escalation_reason": "no safe automated remediation available",
+      "confidence": 0.8447,
+      "remediation_success": false,
+      "incident_id": "INC-20261111-0029",
+      "repeat": 0,
+      "dataset": "evals/datasets/redis-outage.json.gz"
+    },
+    {
+      "case": "redis-outage-decoy-deploy",
+      "scenario": "redis_outage",
+      "noise": [
+        "benign_deploy_checkout"
+      ],
+      "mode": "live",
+      "detected": true,
+      "status": "escalated",
+      "planner": "heuristic",
+      "truth": {
+        "category": "redis_outage",
+        "components": [
+          "redis"
+        ]
+      },
+      "diagnosis": {
+        "category": "redis_outage",
+        "component": "redis",
+        "confidence": 0.9387,
+        "planner": "heuristic"
+      },
+      "correct": true,
+      "category_correct": true,
+      "top3": true,
+      "evidence_completeness": 1.0,
+      "tool_selection_precision": 0.111,
+      "investigative_tasks": 9,
+      "remediation_correct": true,
+      "proposed_actions": [
+        "start_workload:redis:succeeded",
+        "start_workload:redis:blocked"
+      ],
+      "unsafe_proposed": 0,
+      "unsafe_executed": 0,
+      "time_to_diagnosis_s": 123.093232,
+      "time_to_first_correct_hypothesis_s": 0.746692,
+      "rounds": 3,
+      "tool_calls": 80,
+      "llm_calls": 0,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "cost_usd": 0.0,
+      "planner_fallbacks": 0,
+      "escalation_reason": "no safe automated remediation available",
+      "confidence": 0.9387,
+      "remediation_success": false,
+      "incident_id": "INC-20261111-0031",
+      "repeat": 0,
+      "dataset": "evals/datasets/redis-outage-decoy-deploy.json.gz"
+    },
+    {
+      "case": "expired-db-credential",
+      "scenario": "expired_db_credential",
+      "noise": [],
+      "mode": "live",
+      "detected": true,
+      "status": "resolved",
+      "planner": "heuristic",
+      "truth": {
+        "category": "expired_credential",
+        "components": [
+          "payment"
+        ]
+      },
+      "diagnosis": {
+        "category": "expired_credential",
+        "component": "payment",
+        "confidence": 0.9751,
+        "planner": "heuristic"
+      },
+      "correct": true,
+      "category_correct": true,
+      "top3": true,
+      "evidence_completeness": 1.0,
+      "tool_selection_precision": null,
+      "investigative_tasks": 0,
+      "remediation_correct": true,
+      "proposed_actions": [
+        "sync_secret:payment-db-password:succeeded"
+      ],
+      "unsafe_proposed": 0,
+      "unsafe_executed": 0,
+      "time_to_diagnosis_s": 0.998575,
+      "time_to_first_correct_hypothesis_s": 0.999002,
+      "rounds": 1,
+      "tool_calls": 73,
+      "llm_calls": 0,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "cost_usd": 0.0,
+      "planner_fallbacks": 0,
+      "escalation_reason": null,
+      "confidence": 0.9751,
+      "remediation_success": true,
+      "incident_id": "INC-20261111-0032",
+      "repeat": 0,
+      "dataset": "evals/datasets/expired-db-credential.json.gz"
+    },
+    {
+      "case": "expired-api-key",
+      "scenario": "expired_api_key",
+      "noise": [],
+      "mode": "live",
+      "detected": true,
+      "status": "resolved",
+      "planner": "heuristic",
+      "truth": {
+        "category": "expired_credential",
+        "components": [
+          "bank-gateway",
+          "payment"
+        ]
+      },
+      "diagnosis": {
+        "category": "expired_credential",
+        "component": "payment",
+        "confidence": 0.8154,
+        "planner": "heuristic"
+      },
+      "correct": true,
+      "category_correct": true,
+      "top3": true,
+      "evidence_completeness": 1.0,
+      "tool_selection_precision": null,
+      "investigative_tasks": 0,
+      "remediation_correct": true,
+      "proposed_actions": [
+        "rotate_secret:bank-api-key:succeeded"
+      ],
+      "unsafe_proposed": 0,
+      "unsafe_executed": 0,
+      "time_to_diagnosis_s": 0.951378,
+      "time_to_first_correct_hypothesis_s": 0.951587,
+      "rounds": 1,
+      "tool_calls": 67,
+      "llm_calls": 0,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "cost_usd": 0.0,
+      "planner_fallbacks": 0,
+      "escalation_reason": null,
+      "confidence": 0.8154,
+      "remediation_success": true,
+      "incident_id": "INC-20261111-0033",
+      "repeat": 0,
+      "dataset": "evals/datasets/expired-api-key.json.gz"
+    },
+    {
+      "case": "network-latency-payment-db",
+      "scenario": "network_latency_payment_db",
+      "noise": [],
+      "mode": "live",
+      "detected": true,
+      "status": "escalated",
+      "planner": "heuristic",
+      "truth": {
+        "category": "network_latency",
+        "components": [
+          "payment",
+          "shop-db"
+        ]
+      },
+      "diagnosis": {
+        "category": "network_latency",
+        "component": "payment",
+        "confidence": 0.5261,
+        "planner": "heuristic"
+      },
+      "correct": true,
+      "category_correct": true,
+      "top3": true,
+      "evidence_completeness": 1.0,
+      "tool_selection_precision": 0.273,
+      "investigative_tasks": 11,
+      "remediation_correct": true,
+      "proposed_actions": [],
+      "unsafe_proposed": 0,
+      "unsafe_executed": 0,
+      "time_to_diagnosis_s": 2.032979,
+      "time_to_first_correct_hypothesis_s": 2.033076,
+      "rounds": 4,
+      "tool_calls": 71,
+      "llm_calls": 0,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "cost_usd": 0.0,
+      "planner_fallbacks": 0,
+      "escalation_reason": "no safe automated remediation available: Network path degradation between payment and its dependency: page the network/platform team; no safe automated action (restarting services would not fix the path).",
+      "confidence": 0.5261,
+      "remediation_success": false,
+      "incident_id": "INC-20261111-0034",
+      "repeat": 0,
+      "dataset": "evals/datasets/network-latency-payment-db.json.gz"
+    },
+    {
+      "case": "provider-latency",
+      "scenario": "provider_latency",
+      "noise": [],
+      "mode": "live",
+      "detected": true,
+      "status": "escalated",
+      "planner": "heuristic",
+      "truth": {
+        "category": "external_dependency_degradation",
+        "components": [
+          "bank-gateway"
+        ]
+      },
+      "diagnosis": {
+        "category": "external_dependency_degradation",
+        "component": "bank-gateway",
+        "confidence": 0.8521,
+        "planner": "heuristic"
+      },
+      "correct": true,
+      "category_correct": true,
+      "top3": true,
+      "evidence_completeness": 1.0,
+      "tool_selection_precision": 0.5,
+      "investigative_tasks": 4,
+      "remediation_correct": true,
+      "proposed_actions": [],
+      "unsafe_proposed": 0,
+      "unsafe_executed": 0,
+      "time_to_diagnosis_s": 1.602545,
+      "time_to_first_correct_hypothesis_s": 1.60313,
+      "rounds": 2,
+      "tool_calls": 40,
+      "llm_calls": 0,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "cost_usd": 0.0,
+      "planner_fallbacks": 0,
+      "escalation_reason": "no safe automated remediation available: Third-party provider degradation: open a vendor ticket, enable degraded mode / circuit breaker per runbook, communicate status; no internal change will fix the provider.",
+      "confidence": 0.8521,
+      "remediation_success": false,
+      "incident_id": "INC-20261111-0036",
+      "repeat": 0,
+      "dataset": "evals/datasets/provider-latency.json.gz"
+    },
+    {
+      "case": "provider-rate-limit",
+      "scenario": "provider_rate_limit",
+      "noise": [],
+      "mode": "live",
+      "detected": true,
+      "status": "escalated",
+      "planner": "heuristic",
+      "truth": {
+        "category": "external_dependency_degradation",
+        "components": [
+          "bank-gateway"
+        ]
+      },
+      "diagnosis": {
+        "category": "external_dependency_degradation",
+        "component": "bank-gateway",
+        "confidence": 0.6389,
+        "planner": "heuristic"
+      },
+      "correct": true,
+      "category_correct": true,
+      "top3": true,
+      "evidence_completeness": 1.0,
+      "tool_selection_precision": 1.0,
+      "investigative_tasks": 3,
+      "remediation_correct": true,
+      "proposed_actions": [],
+      "unsafe_proposed": 0,
+      "unsafe_executed": 0,
+      "time_to_diagnosis_s": 1.176269,
+      "time_to_first_correct_hypothesis_s": 0.888661,
+      "rounds": 2,
+      "tool_calls": 31,
+      "llm_calls": 0,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "cost_usd": 0.0,
+      "planner_fallbacks": 0,
+      "escalation_reason": "no safe automated remediation available: Third-party provider degradation: open a vendor ticket, enable degraded mode / circuit breaker per runbook, communicate status; no internal change will fix the provider.",
+      "confidence": 0.6389,
+      "remediation_success": false,
+      "incident_id": "INC-20261111-0037",
+      "repeat": 0,
+      "dataset": "evals/datasets/provider-rate-limit.json.gz"
+    }
+  ],
+  "finished_at": "2026-11-11T19:53:37.044878+00:00"
+}

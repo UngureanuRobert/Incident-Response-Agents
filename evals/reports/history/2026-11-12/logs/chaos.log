@@ -1,0 +1,20 @@
+[21:32:59] reset lab
+[21:36:45] inject pool_exhaustion_payment
+[21:37:40] incident INC-20261112-0141 opened
+[21:37:40] SIGKILL orchestrator + worker-1 with tasks in flight
+[21:38:16] restart orchestrator + worker-1 (leases have expired)
+[21:38:20] approved A1; SIGKILL executor
+[21:40:25] restart executor
+[21:41:30] incident finished: resolved
+
+invariants
+  [PASS] diagnosis: db_pool_exhaustion@payment (expected db_pool_exhaustion@payment)
+  [PASS] resolved after remediation: resolved
+  [PASS] event sequence contiguous: 117 events
+  [PASS] each task completed exactly once: 7 tasks
+  [PASS] no orphaned tasks
+  [PASS] approved action completed exactly once: 1 completion event(s), status succeeded
+  [PASS] one change applied to the lab: 1 change(s) by the executor on payment
+  [PASS] event log replays to the stored snapshot
+
+RESULT: all invariants hold
