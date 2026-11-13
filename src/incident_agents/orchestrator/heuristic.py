@@ -72,6 +72,30 @@ def score_all(evidence: list[Evidence]) -> list[Scored]:
     return scored
 
 
+def evidence_balance(evidence: list[Evidence], category: str, component: str) -> tuple[float, float, list[Evidence]]:
+    """Weight of the signature model's clues for and against one hypothesis, and the contradicting evidence.
+
+    Unlike `score_all` this looks at a single hypothesis, however unlikely, so a conclusion proposed by another planner can
+    be checked against the evidence it did not cite."""
+    best: tuple[float, float, list[Evidence]] | None = None
+    for signature in SIGNATURES:
+        if signature.category != category or component not in signature.components:
+            continue
+        for_w, against_w, against = 0.0, 0.0, []
+        for clue in signature.support:
+            matched = [e for e in evidence if clue.matches(e, component)]
+            if matched:
+                for_w += clue.weight * max(e.strength for e in matched)
+        for clue in signature.against:
+            matched = [e for e in evidence if clue.matches(e, component)]
+            if matched:
+                against_w += clue.weight * max(e.strength for e in matched)
+                against.extend(m for m in matched if m not in against)
+        if best is None or for_w - against_w > best[0] - best[1]:
+            best = (for_w, against_w, against)
+    return best or (0.0, 0.0, [])
+
+
 def unknown_probability(scored: list[Scored]) -> float:
     return 1.0 - sum(s.probability for s in scored)
 

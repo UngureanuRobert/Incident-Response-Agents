@@ -104,3 +104,40 @@ async def test_observe_beyond_the_limit_is_rejected_with_feedback():
     decision = await p.decide(state)
     assert decision.decision == "conclude" and decision.llm["attempts"] == 2
     assert "observation limit" in p.provider.calls[1]["messages"][-1]["content"]
+
+
+async def test_loose_citations_and_check_keys_from_small_models_are_normalised():
+    """Small local models write "E2: summary" for E2, ranges, check names as evidence, a check key as the focus, and
+    confidences that sum past 1. The meaning is unambiguous, so it is repaired instead of failing the round."""
+    loose = answer(decision="investigate", cites=("E1: pool saturated", "E2 (pool_timeout errors)", "logs.error_patterns:*"),
+                   checks=[{"agent": "metrics", "focus": "database.connections", "service": None, "reason": "x"},
+                           {"agent": "logs", "focus": "service_errors:payment", "service": None, "reason": "y"}])
+    loose["hypotheses"][0]["confidence"] = 0.8
+    loose["hypotheses"].append({**loose["hypotheses"][0], "category": "db_connection_leak", "confidence": 0.4,
+                                "evidence_for": ["E1-E3"]})
+    decision = await planner([loose]).decide(incident())
+    assert decision.planner == "llm" and not decision.fallback_reason and decision.llm["attempts"] == 1
+    assert decision.hypotheses[0].evidence_for == ["E1", "E2"]
+    assert decision.hypotheses[1].evidence_for == ["E1", "E2", "E3"]
+    assert sum(h.confidence for h in decision.hypotheses) <= 1.0
+    assert [t.key() for t in decision.next_tasks] == ["database.connections:*", "logs.service_errors:payment"]
+
+
+async def test_normalisation_keeps_hallucinated_ids_rejected():
+    p = planner([answer(cites=("E1: pool saturated", "E42: made up")), answer()])
+    decision = await p.decide(incident())
+    assert decision.llm["attempts"] == 2 and "E42" in p.provider.calls[1]["messages"][-1]["content"]
+
+
+async def test_hybrid_conclusion_contradicted_by_uncited_evidence_is_decided_by_the_signature_model():
+    """The model concludes a connection leak and leaves out the healthy-pool reading that rules it out: the round is
+    decided by the signature model instead."""
+    state = incident()
+    state.evidence["E4"] = E("E4", "db_pool_normal", "payment", "metrics", 0.9, polarity="normal")
+    leak = answer(cites=("E2", "E3"))
+    leak["hypotheses"][0]["category"] = leak["conclusion"]["category"] = "db_connection_leak"
+    decision = await planner([leak], hybrid=True).decide(state)
+    assert decision.planner == "heuristic"
+    assert "contradicted by the evidence" in decision.fallback_reason and "E4" in decision.fallback_reason
+    # the same answer in llm mode is not second-guessed by the signature model
+    assert (await planner([leak]).decide(state)).planner == "llm"

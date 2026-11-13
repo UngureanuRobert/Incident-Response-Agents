@@ -68,6 +68,7 @@ class Settings(BaseSettings):
     react_max_steps: int = 6
     azure_openai_endpoint: str = ""
     azure_openai_api_version: str = "2024-10-21"
+    openai_reasoning_effort: str = ""  # openai_compat only, sent when set; "none" turns thinking off on Ollama (Qwen 3.5)
     openai_base_url: str = Field(default="", validation_alias="OPENAI_BASE_URL")
     openai_api_key: str = Field(default="", validation_alias="OPENAI_API_KEY")
     anthropic_api_key: str = Field(default="", validation_alias="ANTHROPIC_API_KEY")

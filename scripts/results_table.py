@@ -23,6 +23,8 @@ ROWS = [
     ("Median / p90 time to diagnosis", ("median_time_to_diagnosis_s", "p90_time_to_diagnosis_s"), "secs"),
     ("Mean tool calls / rounds per incident", ("mean_tool_calls", "mean_rounds"), "pair"),
     ("Escalation rate", "escalation_rate", "pct"),
+    ("Rounds decided by the heuristic fallback (incidents with any)", "planner_fallback_rate", "pct"),
+    ("Mean LLM calls per incident", "mean_llm_calls", "one"),
     ("Calibration (Brier score, lower is better)", "brier_score", "num"),
     ("Accuracy with noise / without noise", ("accuracy_by_subset.with_noise", "accuracy_by_subset.without_noise"), "pctpair"),
 ]
@@ -42,6 +44,9 @@ def fmt(summary: dict, key, kind: str) -> str:
     if kind == "num":
         v = get(summary, key)
         return "—" if v is None else f"{v:.3f}"
+    if kind == "one":
+        v = get(summary, key)
+        return "—" if v is None else f"{v:.1f}"
     a, b = (get(summary, k) for k in key)
     if a is None or b is None:
         return "—"
@@ -56,7 +61,8 @@ def fmt(summary: dict, key, kind: str) -> str:
 
 def main(paths: list[str]) -> int:
     reports = [json.loads(Path(p).read_text(encoding="utf-8")) for p in paths]
-    headers = [f"{r['config']['mode']} · {r['config']['planner']}" for r in reports]
+    headers = [f"{r['config']['mode']} · {r['config']['planner']}" + (f" ({r['config']['commander_model']})" if r["config"].get("commander_model") else "")
+               for r in reports]
     lines = [BEGIN, "", f"Latest results ({', '.join(f'`{Path(p).name}`' for p in paths)}; {reports[0]['summary']['cases']} cases):", "",
              "| Metric | " + " | ".join(headers) + " |", "|---|" + "---|" * len(reports)]
     for label, key, kind in ROWS:

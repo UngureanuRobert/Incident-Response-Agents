@@ -22,3 +22,18 @@ One live run, completed in place with `--resume`; each file is the report as it 
 | `logs/*.log` | Console output of the live run, the three re-runs, the final replay and the chaos test (all invariants held). |
 
 Per-run reports are also written automatically to `evals/reports/runs/` (ignored by git).
+
+## 2026-11-13 (Qwen 3.5 4B on the replay recordings)
+The current reports are `evals/reports/replay-hybrid-qwen35-4b.json` and `replay-llm-qwen35-4b.json` (the third run
+below).
+
+| File | What it is |
+|---|---|
+| `replay-hybrid-qwen35-4b-first-run.json` | Hybrid planner, all 30 cases: root cause 86.7 %, remediation correct 86.7 %, 0 unsafe; 43 % of incidents had a fallback round. |
+| `replay-llm-qwen35-4b-first-run.json` | LLM planner alone: root cause 70.0 %, remediation correct 86.7 %, 0 unsafe; 53 % with a fallback round. |
+| `replay-hybrid-qwen35-4b-2-format-and-guard-fixes.json` | Hybrid after the output-normalisation, evidence-veto and fallback fixes: 86.7 % / 100 %, 0 unsafe, 27 % with a fallback round. |
+| `replay-llm-qwen35-4b-2-format-and-guard-fixes.json` | LLM planner after the same fixes: 80.0 % / 93.3 %, 0 unsafe, 43 % with a fallback round. |
+| `replay-hybrid-qwen35-4b-3-name-the-mechanism.json` | Hybrid with the "name the mechanism, not only the trigger" prompt rule: 93.3 % / 96.7 %, 0 unsafe; misses only the two CPU regressions. |
+| `replay-llm-qwen35-4b-3-name-the-mechanism.json` | LLM planner with the same rule: 90.0 % / 90.0 %, 0 unsafe; misses the two CPU regressions and a stopped container called a node failure. |
+| `decision-trails.tar.gz` | Every decision (assessment, hypotheses, checks, LLM validation errors, fallback reasons), the evidence and the tasks of: the first run's misses re-run for diagnosis (`trails/`, before the fixes) and all 30 cases of both modes of the second and third runs (`trails2/`, `trails3/`). |
+| `logs/*.log` | Console output of the smoke tests (laptop and RunPod), all three runs of both modes, and the heuristic replay on the final code (30/30). |

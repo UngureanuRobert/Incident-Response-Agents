@@ -119,3 +119,35 @@ def test_reobservation_retests_a_change_anchored_hypothesis_an_early_check_refut
                         against=[cpu_catalog], probability=0.06)
     keys = [t.key() for t in HeuristicPlanner().reobservation(state, [*scored[:2], unanchored])]
     assert "metrics.saturation:catalog" not in keys
+
+
+def _commander():
+    from incident_agents.orchestrator.commander import Commander
+
+    commander = Commander.__new__(Commander)  # only the planner fallback is exercised: no store or queues needed
+    commander.heuristic = HeuristicPlanner(max_observations=2)
+    return commander
+
+
+async def test_a_planner_fallback_runs_the_heuristic_checks_instead_of_settling_early():
+    """An LLM planner that only re-proposes completed checks must not end the investigation while the heuristic
+    planner still has discriminating checks to run."""
+    from incident_agents.domain.models import Decision
+
+    state = state_with(E("E1", "latency_elevated", "gateway", "metrics", 0.5), round=1)
+    llm = Decision(round=1, planner="hybrid", assessment="", hypotheses=[], decision="investigate")
+    decision, tasks = await _commander()._fallback(state, llm, "hybrid planner proposed no valid new checks")
+    assert decision.planner == "heuristic" and decision.decision == "investigate"
+    assert tasks and not {t.key() for t in tasks} & set(state.completed_checks())
+    assert decision.fallback_reason == "hybrid planner proposed no valid new checks"
+
+
+async def test_a_planner_fallback_with_nothing_left_to_run_settles():
+    from incident_agents.domain.models import Decision
+
+    state = _exhausted_ambiguous_state()
+    state.decisions = [{"round": 1, "decision": "observe"}, {"round": 2, "decision": "observe"}]
+    llm = Decision(round=3, planner="llm", assessment="", hypotheses=[], decision="observe", fallback_reason="earlier note")
+    decision, tasks = await _commander()._fallback(state, llm, "observation limit reached")
+    assert decision.decision in ("conclude", "escalate") and tasks == []
+    assert decision.fallback_reason == "earlier note | observation limit reached"

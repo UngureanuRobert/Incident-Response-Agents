@@ -252,23 +252,27 @@ class Commander:
                 )
         return events, after
 
+    async def _fallback(self, state: IncidentState, decision: Decision, why: str) -> tuple[Decision, list[TaskSpec]]:
+        """The planner's decision cannot be carried out: take the heuristic planner's own decision for this round, with
+        its checks. Only when it has nothing new to run either is it made to settle (partial conclusion or escalation)."""
+        fallback = await self.heuristic.decide(state, None)
+        tasks = self._validated_tasks(state, fallback) if fallback.decision in ("investigate", "observe") else []
+        if fallback.decision in ("investigate", "observe") and not tasks:
+            fallback = await self.heuristic.decide(state, "no new informative checks")
+        fallback.fallback_reason = " | ".join(r for r in (decision.fallback_reason, why) if r)
+        return fallback, tasks
+
     async def _apply_decision(self, state: IncidentState, decision: Decision) -> None:
         llm_events, llm_after = self._llm_records(state, (decision.llm or {}).get("calls", []))
         if decision.decision == "observe" and (state.observations() >= self.settings.max_observations
                                                or state.round >= state.budget.max_rounds):
-            fallback = await self.heuristic.decide(state, "observation limit reached")
-            fallback.fallback_reason = (decision.fallback_reason or "") + " | observation limit reached"
-            decision = fallback
-        tasks = self._validated_tasks(state, decision) if decision.decision in ("investigate", "observe") else []
-        if decision.decision == "observe" and not tasks:
-            decision = await self.heuristic.decide(state, "nothing to re-observe")
-        if decision.decision == "investigate" and not tasks:
-            fallback = await self.heuristic.decide(state, None)
-            fallback.fallback_reason = (decision.fallback_reason or "") + " | planner proposed no valid new checks"
-            if fallback.decision == "investigate":
-                fallback = await self.heuristic.decide(state, "no new informative checks")
-            decision = fallback
-            tasks = []
+            decision, tasks = await self._fallback(state, decision, "observation limit reached")
+        else:
+            tasks = self._validated_tasks(state, decision) if decision.decision in ("investigate", "observe") else []
+            if decision.decision == "observe" and not tasks:
+                decision, tasks = await self._fallback(state, decision, f"{decision.planner} planner proposed nothing valid to re-observe")
+            elif decision.decision == "investigate" and not tasks:
+                decision, tasks = await self._fallback(state, decision, f"{decision.planner} planner proposed no valid new checks")
         # stable hypothesis ids
         existing = {(h.category, h.component): h.id for h in state.hypotheses.values()}
         next_id = state.next_hypothesis

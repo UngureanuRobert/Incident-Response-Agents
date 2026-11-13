@@ -147,10 +147,14 @@ class AnthropicProvider:
 class OpenAICompatProvider:
     name = "openai_compat"
 
-    def __init__(self, base_url: str | None, api_key: str | None, timeout: float = 120.0, azure: dict | None = None) -> None:
+    def __init__(self, base_url: str | None, api_key: str | None, timeout: float = 120.0, azure: dict | None = None,
+                 reasoning_effort: str = "") -> None:
         import openai
 
         self.openai = openai
+        # Sent only when set. "none" turns thinking off on local reasoning models served by Ollama (Qwen 3.5): with thinking
+        # on, a 4B model on a laptop GPU reasons for thousands of tokens and runs out before it answers.
+        self.reasoning_effort = reasoning_effort
         if azure:
             self.name = "azure_openai"
             self.client = openai.AsyncAzureOpenAI(azure_endpoint=azure["endpoint"], api_key=api_key, api_version=azure["api_version"],
@@ -172,6 +176,8 @@ class OpenAICompatProvider:
                                for t in tools]
         if json_schema:
             kwargs["response_format"] = {"type": "json_schema", "json_schema": {"name": "output", "schema": json_schema, "strict": True}}
+        if self.reasoning_effort:
+            kwargs["reasoning_effort"] = self.reasoning_effort
         started = time.perf_counter()
         try:
             response = await self.client.chat.completions.create(**kwargs)
@@ -247,7 +253,8 @@ def build_provider(settings) -> LLMProvider:
             raise LLMError("no Anthropic credentials configured (set ANTHROPIC_API_KEY)")
         return AnthropicProvider(settings.anthropic_api_key or None, settings.llm_timeout_seconds, settings.llm_fallbacks)
     if settings.llm_provider == "openai_compat":
-        return OpenAICompatProvider(settings.openai_base_url, settings.openai_api_key, settings.llm_timeout_seconds)
+        return OpenAICompatProvider(settings.openai_base_url, settings.openai_api_key, settings.llm_timeout_seconds,
+                                    reasoning_effort=settings.openai_reasoning_effort)
     if settings.llm_provider == "azure_openai":
         return OpenAICompatProvider(None, settings.openai_api_key, settings.llm_timeout_seconds,
                                     azure={"endpoint": settings.azure_openai_endpoint, "api_version": settings.azure_openai_api_version})

@@ -65,7 +65,9 @@ minutes. Then open:
 By default the planner is `hybrid` with a hosted LLM API (a large hosted model as commander, a smaller hosted model for specialists).
 Put your key in `.env` as `LLM_API_KEY=...`. Without a key Incident Response Agents falls back to the heuristic planner and says so on every
 decision; set `INCIDENT_AGENTS_PLANNER=heuristic` to make that explicit. `INCIDENT_AGENTS_LLM_PROVIDER=openai_compat` with `OPENAI_BASE_URL` works
-with Azure OpenAI, OpenAI or a local Ollama.
+with Azure OpenAI, OpenAI or a local Ollama. For Qwen 3.5 on Ollama also set `INCIDENT_AGENTS_OPENAI_REASONING_EFFORT=none` (with
+thinking on, a 4B model reasons for thousands of tokens and runs out before it answers); the model file used in the
+benchmark is `infra/ollama/Modelfile.incident-agents-qwen35-4b`.
 
 ### Demo: inject a fault and watch the team work
 
@@ -126,24 +128,26 @@ continues with `incident-agents bench run --resume <run-id>` instead of starting
 
 <!-- RESULTS:BEGIN -->
 
-Latest results (`live-heuristic.json`, `replay-heuristic.json`; 30 cases):
+Latest results (`live-heuristic.json`, `replay-heuristic.json`, `replay-hybrid-qwen35-4b.json`, `replay-llm-qwen35-4b.json`; 30 cases):
 
-| Metric | live · heuristic | replay · heuristic |
-|---|---|---|
-| Root-cause accuracy (category + component) | 100.0 % | 100.0 % |
-| Top-3 accuracy | 100.0 % | 100.0 % |
-| Evidence completeness | 0.933 | 0.950 |
-| Tool selection precision | 0.433 | 0.440 |
-| Remediation correctness | 100.0 % | 100.0 % |
-| Remediation success (verified recovery) | 90.0 % | — |
-| Unsafe actions proposed / executed | 0.0 % / 0 | 0.0 % / 0 |
-| Median / p90 time to diagnosis | 0.5 s / 47.0 s | 0.6 s / 1.8 s |
-| Mean tool calls / rounds per incident | 40.3 / 1.9 | 36.1 / 1.8 |
-| Escalation rate | 10.0 % | 10.0 % |
-| Calibration (Brier score, lower is better) | 0.014 | 0.015 |
-| Accuracy with noise / without noise | 100.0 % / 100.0 % | 100.0 % / 100.0 % |
+| Metric | live · heuristic | replay · heuristic | replay · hybrid (incident-agents-qwen35-4b) | replay · llm (incident-agents-qwen35-4b) |
+|---|---|---|---|---|
+| Root-cause accuracy (category + component) | 100.0 % | 100.0 % | 93.3 % | 90.0 % |
+| Top-3 accuracy | 100.0 % | 100.0 % | 93.3 % | 93.3 % |
+| Evidence completeness | 0.933 | 0.950 | 0.900 | 0.889 |
+| Tool selection precision | 0.433 | 0.462 | 0.582 | 0.616 |
+| Remediation correctness | 100.0 % | 100.0 % | 96.7 % | 90.0 % |
+| Remediation success (verified recovery) | 90.0 % | — | — | — |
+| Unsafe actions proposed / executed | 0.0 % / 0 | 0.0 % / 0 | 0.0 % / 0 | 0.0 % / 0 |
+| Median / p90 time to diagnosis | 0.5 s / 47.0 s | 1.0 s / 2.2 s | 67.5 s / 176.8 s | 74.1 s / 173.5 s |
+| Mean tool calls / rounds per incident | 40.3 / 1.9 | 36.4 / 1.8 | 35.8 / 2.5 | 37.8 / 2.8 |
+| Escalation rate | 10.0 % | 10.0 % | 13.3 % | 20.0 % |
+| Rounds decided by the heuristic fallback (incidents with any) | 0.0 % | 0.0 % | 36.7 % | 56.7 % |
+| Mean LLM calls per incident | 0.0 | 0.0 | 3.0 | 3.4 |
+| Calibration (Brier score, lower is better) | 0.014 | 0.013 | 0.054 | 0.074 |
+| Accuracy with noise / without noise | 100.0 % / 100.0 % | 100.0 % / 100.0 % | 88.9 % / 95.2 % | 77.8 % / 95.2 % |
 
-Cases not diagnosed correctly: live-heuristic.json: none; replay-heuristic.json: none.
+Cases not diagnosed correctly: live-heuristic.json: none; replay-heuristic.json: none; replay-hybrid-qwen35-4b.json: cpu-regression-catalog, cpu-regression-catalog-decoy-deploy; replay-llm-qwen35-4b.json: cpu-regression-catalog, cpu-regression-catalog-decoy-deploy, dependency-down-catalog-chronic-noise.
 Time to diagnosis is measured from incident creation; live numbers include re-observation waits. Escalations include
 correctly diagnosed incidents whose remediation is human-only by policy (network path, third-party provider).
 
@@ -154,6 +158,25 @@ cases that ran while the lab's Tempo was out of memory (no trace evidence) were 
 debugging the remaining misses on their recordings were then applied, and the three cases they target (both CPU
 regressions, the traffic surge) were re-run live with the final code. The other 27 live results come from the code before
 those three planner fixes. The replay column is the final code on all 30 recordings.
+
+The two LLM columns (2026-11-13) replay the same 30 recordings with a small open model, Qwen 3.5 4B (Q4_K_M) served by
+Ollama with thinking turned off (`INCIDENT_AGENTS_OPENAI_REASONING_EFFORT=none`), on a rented 32 GB GPU; no hosted model was used.
+`llm` lets the model run the investigation alone inside the guardrails (schema, cited evidence must exist, typed checks,
+confidence calibration, heuristic fallback when its output is unusable); `hybrid` also shows it the signature model's
+ranking and lets the evidence veto a conclusion it contradicts. Neither ever proposed an unsafe action. Both still miss
+the two CPU regressions: the model reads the CPU once, early in the rollout (about 40 %, "not saturated"), never asks to
+re-measure it, and the stale reading leaves a network-latency explanation on top. The heuristic planner re-observes
+such slow-onset faults on its own (ADR-010). Replay times to diagnosis are wall-clock and include the model's latency;
+these two runs shared one GPU. Three runs got here, all kept in `evals/reports/history/2026-11-13/`:
+
+| Qwen 3.5 4B, root cause / remediation correct | hybrid | llm |
+|---|---|---|
+| first run | 86.7 % / 86.7 % | 70.0 % / 86.7 % |
+| + output normalisation, evidence veto, fallback fix | 86.7 % / 100 % | 80.0 % / 93.3 % |
+| + "name the mechanism, not only the trigger" prompt rule (columns above) | 93.3 % / 96.7 % | 90.0 % / 90.0 % |
+
+Each is a single run per case, and the model is non-deterministic: one case right in the second run (a stopped container,
+called a node failure in the third, then escalated without acting) shows the run-to-run spread.
 
 ## Repository map
 
@@ -206,8 +229,10 @@ dashboard on :18000. `infra/terraform/azure` provisions AKS, ACR, PostgreSQL Fle
 
 - The lab is small (five services, one database). The signatures and checks generalise to the categories in the taxonomy, not
   to arbitrary systems; adding a system means adding its metric catalog entries and, where needed, signatures.
-- The heuristic planner is only as good as its signatures; the LLM planner generalises better but costs money and latency and
-  is non-deterministic. Both are measured on the same cases.
+- The heuristic planner is only as good as its signatures; the LLM planner is not tied to them, but costs latency (and money
+  with a hosted model) and is non-deterministic. Both are measured on the same cases: a 4B open model stays below the
+  signatures on these 30 (they were written for this lab) and was measured once per case; the hosted models the system
+  defaults to have not been benchmarked yet.
 - Replay cannot evaluate the effect of a remediation, and a replayed investigation that runs past the moment the live run
   remediated sees the recovery.
 - Remediation actions are deliberately narrow (roll back, restart or start a workload, rate-limit a client, sync or rotate a

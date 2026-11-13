@@ -80,7 +80,8 @@ def score_case(case: Case, state: IncidentState | None, events: list[dict[str, A
         if active and active[0]["category"] == truth["category"] and active[0]["component"] in components:
             first_correct = (e["created_at"] - created).total_seconds()
             break
-    fallbacks = sum(1 for dec in state.decisions if dec.get("fallback_reason"))
+    fallback_reasons = [f"round {dec.get('round')}: {dec['fallback_reason']}" for dec in state.decisions if dec.get("fallback_reason")]
+    fallbacks = len(fallback_reasons)
     result = {
         "case": case.id, "scenario": case.scenario, "noise": case.noise, "mode": mode, "detected": True, "status": state.status.value,
         "planner": state.planner, "truth": {"category": truth["category"], "components": sorted(components)},
@@ -93,7 +94,7 @@ def score_case(case: Case, state: IncidentState | None, events: list[dict[str, A
         "time_to_diagnosis_s": ttd, "time_to_first_correct_hypothesis_s": first_correct,
         "rounds": state.budget.used_rounds, "tool_calls": state.budget.used_tool_calls, "llm_calls": state.budget.used_llm_calls,
         "tokens_in": state.budget.used_tokens_in, "tokens_out": state.budget.used_tokens_out, "cost_usd": round(state.budget.used_cost_usd, 5),
-        "planner_fallbacks": fallbacks, "escalation_reason": state.escalation_reason,
+        "planner_fallbacks": fallbacks, "fallback_reasons": [r[:300] for r in fallback_reasons], "escalation_reason": state.escalation_reason,
         "confidence": d.confidence if d else 0.0,
     }
     if mode == "live":
