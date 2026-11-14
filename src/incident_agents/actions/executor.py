@@ -21,15 +21,33 @@ from ..workflow.queues import ExecutionQueue, RunQueue
 log = logging.getLogger("incident_agents.executor")
 
 
+LAB_CALL_TIMEOUT_S = 180.0
+
+
 class ActionFailed(RuntimeError):
     pass
+
+
+def replayed_outcome(body: dict[str, Any]) -> dict[str, Any]:
+    """The lab answers a key it has already seen with 200 and the stored outcome (`replayed: true`). A replay is a success
+    only if that first attempt succeeded: one that failed (its 5xx is what made us retry) is a failure, and one still in
+    progress is retried later, never reported as done."""
+    if not body.get("replayed"):
+        return body
+    status = body.get("status")
+    if status == "failed":
+        raise ActionFailed(f"first attempt failed: {str(body.get('result'))[:300]}")
+    if status != "succeeded":
+        raise ConnectionError(f"operation {body.get('idempotency_key')} still {status} in the lab platform")
+    return body
 
 
 class LabActionBackend:
     """Write operations against the lab platform (write token, idempotent endpoints)."""
 
     def __init__(self, url: str, write_token: str) -> None:
-        self.client = httpx.AsyncClient(base_url=url, headers={"Authorization": f"Bearer {write_token}"}, timeout=180.0)
+        # must stay below ExecutionQueue.LEASE_SECONDS
+        self.client = httpx.AsyncClient(base_url=url, headers={"Authorization": f"Bearer {write_token}"}, timeout=LAB_CALL_TIMEOUT_S)
 
     async def execute(self, type_: str, target: str, params: dict[str, Any], key: str, approved_by: str) -> dict[str, Any]:
         body: dict[str, Any] = {"idempotency_key": key, "requested_by": f"incident-agents-executor (approved by {approved_by})",
@@ -63,7 +81,7 @@ class LabActionBackend:
             raise ConnectionError(f"lab platform error {response.status_code}: {response.text[:300]}")
         if response.status_code >= 400:
             raise ActionFailed(f"HTTP {response.status_code}: {response.text[:300]}")
-        return response.json()
+        return replayed_outcome(response.json())
 
 
 class Executor:
@@ -96,6 +114,10 @@ class Executor:
         if action is None or action.status not in ("approved", "executing") or not action.decided_by:
             await self._complete(row, "failed", None, "refused: action is not approved in the incident record")
             return
+        if state.terminal and action.status == "approved":
+            # approved, then the incident was cancelled (or closed) before execution started: do not act on it
+            await self._complete(row, "failed", None, f"refused: incident is {state.status.value}")
+            return
         if action.status == "approved":
             await self.ctx.store.append(incident_id, ev("action.executing", self.owner, action_id=action_id))
         try:
@@ -105,8 +127,9 @@ class Executor:
             if row["attempt"] < 4:
                 log.warning("transient failure executing %s/%s: %s (will retry)", incident_id, action_id, exc)
                 async with self.ctx.pool.connection() as conn:
-                    await conn.execute("UPDATE action_executions SET status='queued', lease_owner=NULL WHERE incident_id=%s AND action_id=%s",
-                                       (incident_id, action_id))
+                    await conn.execute("UPDATE action_executions SET status='queued', lease_owner=NULL "
+                                       "WHERE incident_id=%s AND action_id=%s AND lease_owner=%s",
+                                       (incident_id, action_id, self.owner))
                 await asyncio.sleep(2 ** row["attempt"])
                 return
             await self._complete(row, "failed", None, str(exc)[:500])

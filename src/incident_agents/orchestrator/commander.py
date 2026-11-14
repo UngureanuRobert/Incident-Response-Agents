@@ -99,6 +99,32 @@ class Commander:
             return await self._verify(state)
         return "continue"
 
+    # ======================================================================== writes
+    async def _transact(self, incident_id: str, build, after=None) -> IncidentState:
+        """Every commander write goes through here. The commander decides on a snapshot, and a planner's model call can
+        take minutes: if an operator cancelled the incident meanwhile (or it became terminal otherwise), nothing is written
+        and nothing is enqueued, so a late decision cannot revive it."""
+        terminal = False
+
+        def guarded(s: IncidentState) -> list[Event]:
+            nonlocal terminal
+            if s.terminal:
+                terminal = True
+                return []
+            return build(s)
+
+        async def guarded_after(conn, s: IncidentState) -> None:
+            if after is not None and not terminal:
+                await after(conn, s)
+
+        state = await self.store.transact(incident_id, guarded, guarded_after)
+        if terminal:
+            log.info("incident %s is %s: commander write dropped", incident_id, state.status.value)
+        return state
+
+    async def _append(self, incident_id: str, *events: Event) -> IncidentState:
+        return await self._transact(incident_id, lambda _s: list(events))
+
     # ======================================================================== helpers
     async def _start_round(self, state: IncidentState, specs: list[TaskSpec], status: IncidentStatus | None = None,
                            extra: list[Event] | None = None, extra_after=None, delay_s: float = 0.0) -> IncidentState:
@@ -123,7 +149,7 @@ class Commander:
                 await extra_after(conn, s)
 
         ROUNDS.labels(planner=state.planner).inc()
-        return await self.store.transact(state.incident_id, build, after)
+        return await self._transact(state.incident_id, build, after)
 
     async def _start_phase(self, state: IncidentState, phase: int, spec: TaskSpec, extra: list[Event] | None = None) -> IncidentState:
         record = new_task(phase, spec)
@@ -135,7 +161,7 @@ class Commander:
         async def after(conn, s: IncidentState) -> None:
             await TaskQueue.enqueue(conn, s.incident_id, [record], self.settings.task_deadline_seconds + 240)
 
-        return await self.store.transact(state.incident_id, build, after)
+        return await self._transact(state.incident_id, build, after)
 
     async def _reconcile(self, state: IncidentState, round_: int) -> bool:
         """Sync tasks of `round_` with the queue (timeouts, exhausted retries, lost workers). Returns True if all are done."""
@@ -177,7 +203,7 @@ class Commander:
                                          error="deadline exceeded; continuing with partial results"))
                 return events
 
-            state = await self.store.transact(state.incident_id, build, after)
+            state = await self._transact(state.incident_id, build, after)
             return all(t.status not in PENDING for t in state.tasks_in_round(round_))
         return False
 
@@ -308,7 +334,7 @@ class Commander:
                                  escalation_reason=decision.escalation_reason or "planner escalated"))
             return events
 
-        new_state = await self.store.transact(state.incident_id, build, llm_after)
+        new_state = await self._transact(state.incident_id, build, llm_after)
         if new_state.diagnosis:
             TIME_TO_DIAGNOSIS.observe((new_state.diagnosis.concluded_at - new_state.created_at).total_seconds())
 
@@ -375,7 +401,7 @@ class Commander:
                 APPROVALS.labels(decision="approved", auto="true").inc()
                 await ExecutionQueue.enqueue(conn, s.incident_id, auto.id, auto.type, auto.target, auto.params, "policy:auto-approve")
 
-        await self.store.transact(state.incident_id, build, after)
+        await self._transact(state.incident_id, build, after)
         return "continue"
 
     async def _await_approval(self, state: IncidentState, owner: str) -> str:
@@ -395,20 +421,20 @@ class Commander:
                 await ExecutionQueue.enqueue(conn, s.incident_id, action.id, action.type, action.target, action.params,
                                              action.decided_by or "operator")
 
-            await self.store.transact(state.incident_id, build, after)
+            await self._transact(state.incident_id, build, after)
             return "continue"
         if not proposed:
             # every proposal was rejected: re-plan remediation without the rejected actions (or escalate)
             if state.remediation_attempts >= MAX_REMEDIATION_ATTEMPTS:
-                await self.store.append(state.incident_id, ev("status.changed", "commander", to=IncidentStatus.ESCALATED.value,
+                await self._append(state.incident_id, ev("status.changed", "commander", to=IncidentStatus.ESCALATED.value,
                                                               escalation_reason="operator rejected the proposed remediation"))
             else:
-                await self.store.append(state.incident_id, ev("note.added", "commander", text="all proposals rejected; replanning remediation"),
+                await self._append(state.incident_id, ev("note.added", "commander", text="all proposals rejected; replanning remediation"),
                                         ev("status.changed", "commander", to=IncidentStatus.DIAGNOSED.value))
             return "continue"
         oldest = min(a.created_at for a in proposed)
         if utcnow() - oldest > timedelta(seconds=self.settings.approval_timeout_seconds):
-            await self.store.append(state.incident_id,
+            await self._append(state.incident_id,
                                     *[ev("action.expired", "commander", action_id=a.id) for a in proposed],
                                     ev("status.changed", "commander", to=IncidentStatus.ESCALATED.value,
                                        escalation_reason="approval timed out"))
@@ -420,7 +446,7 @@ class Commander:
         action = next((a for a in state.actions.values() if a.status in ("approved", "executing", "succeeded", "failed")
                        and a.id == self._last_attempted(state)), None)
         if action is None:
-            await self.store.append(state.incident_id, ev("status.changed", "commander", to=IncidentStatus.ESCALATED.value,
+            await self._append(state.incident_id, ev("status.changed", "commander", to=IncidentStatus.ESCALATED.value,
                                                           escalation_reason="no approved action to execute"))
             return "continue"
         if action.status == "succeeded":
@@ -434,7 +460,7 @@ class Commander:
             return "continue"
         if action.status == "failed":
             ACTIONS.labels(type=action.type, status="failed").inc()
-            await self.store.append(state.incident_id, ev("status.changed", "commander", to=IncidentStatus.ESCALATED.value,
+            await self._append(state.incident_id, ev("status.changed", "commander", to=IncidentStatus.ESCALATED.value,
                                                           escalation_reason=f"remediation {action.type} failed: {(action.result or {}).get('error')}"))
             return "continue"
         await self.notifier.wait("incident_agents_actions", state.incident_id, timeout=5.0)
@@ -457,14 +483,14 @@ class Commander:
         verification = {"passed": passed, "checks": data.get("checks", []),
                         "summary": task.summary if task and task.summary else ("verification task failed" if not passed else "")}
         if passed:
-            await self.store.append(state.incident_id, ev("verification.completed", "verification-agent", verification=verification),
+            await self._append(state.incident_id, ev("verification.completed", "verification-agent", verification=verification),
                                     ev("status.changed", "commander", to=IncidentStatus.RESOLVED.value))
         elif state.remediation_attempts < MAX_REMEDIATION_ATTEMPTS:
             await self._start_round(state, [TaskSpec(agent=a, focus=f, service=s, reason="re-investigate: verification failed")
                                             for a, f, s in TRIAGE_TASKS], IncidentStatus.INVESTIGATING,
                                     extra=[ev("verification.completed", "verification-agent", verification=verification)])
         else:
-            await self.store.append(state.incident_id, ev("verification.completed", "verification-agent", verification=verification),
+            await self._append(state.incident_id, ev("verification.completed", "verification-agent", verification=verification),
                                     ev("status.changed", "commander", to=IncidentStatus.ESCALATED.value,
                                        escalation_reason="symptoms persist after remediation"))
         return "continue"

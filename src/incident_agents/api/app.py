@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hmac
 import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -34,6 +35,11 @@ def ctx() -> AppContext:
     return state["ctx"]
 
 
+def secret_matches(given: str | None, expected: str) -> bool:
+    """Constant-time comparison: `==` returns sooner the earlier the first wrong character, which leaks a key over many tries."""
+    return bool(given) and hmac.compare_digest(given.encode(), expected.encode())
+
+
 class Identity(BaseModel):
     name: str
     role: str
@@ -47,7 +53,7 @@ def require(role: str):
         if key:
             for name in ("admin", "operator", "viewer"):
                 expected = getattr(settings, f"{name}_key")
-                if expected and key == expected:
+                if expected and secret_matches(key, expected):
                     identity = Identity(name=f"{name}-key", role=name)
                     break
             if identity is None:
@@ -233,7 +239,7 @@ async def cancel(incident_id: str, body: DecisionIn, identity: Identity = Depend
 @app.post("/v1/webhooks/alertmanager")
 async def alertmanager(request: Request, authorization: str | None = Header(default=None)) -> dict:
     token = ctx().settings.webhook_token
-    if not token or authorization != f"Bearer {token}":
+    if not token or not secret_matches(authorization, f"Bearer {token}"):
         raise HTTPException(status_code=401, detail="invalid webhook token")
     return {"results": await ingest_alertmanager(ctx(), await request.json())}
 
@@ -310,13 +316,20 @@ async def start_benchmark(body: BenchmarkIn, _: Identity = Depends(require("admi
 
 
 # ------------------------------------------------------------------------------ dashboard
+def dashboard_file(root: Path, path: str) -> Path | None:
+    """The file `path` names inside the dashboard build, or None. The route is public and Starlette decodes `%2F`, so a
+    path that resolves outside the build (`..%2F..%2Fproc%2Fself%2Fenviron`) must never be served."""
+    if not path:
+        return None
+    base = root.resolve()
+    target = (base / path).resolve()
+    return target if target.is_relative_to(base) and target.is_file() else None
+
+
 _dashboard = Path(get_settings().dashboard_dir)
 if _dashboard.is_dir() and (_dashboard / "index.html").exists():
     app.mount("/assets", StaticFiles(directory=_dashboard / "assets"), name="assets")
 
     @app.get("/{path:path}", include_in_schema=False)
     async def spa(path: str):
-        target = _dashboard / path
-        if path and target.is_file():
-            return FileResponse(target)
-        return FileResponse(_dashboard / "index.html")
+        return FileResponse(dashboard_file(_dashboard, path) or _dashboard / "index.html")

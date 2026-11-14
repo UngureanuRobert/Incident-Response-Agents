@@ -200,7 +200,11 @@ class ExecutionQueue:
         )
         await conn.execute("SELECT pg_notify('incident_agents_actions_new', %s)", (incident_id,))
 
-    async def claim(self, owner: str, lease_seconds: int = 120) -> dict[str, Any] | None:
+    # Longer than the executor's longest call (the lab client allows 180 s, a rollback waits for readiness): a lease that
+    # expired mid-call would let another executor claim the same action while it is still being applied.
+    LEASE_SECONDS = 300
+
+    async def claim(self, owner: str, lease_seconds: int = LEASE_SECONDS) -> dict[str, Any] | None:
         async with self.pool.connection() as conn:
             return await (await conn.execute(
                 """

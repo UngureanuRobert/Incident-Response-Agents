@@ -9,6 +9,7 @@ Three credentials mirror production separation of duties:
 from __future__ import annotations
 
 import asyncio
+import hmac
 import logging
 import os
 import threading
@@ -46,7 +47,7 @@ def require(level: str):
         token = authorization[7:] if authorization and authorization.lower().startswith("bearer ") else ""
         granted = None
         for name, value in TOKENS.items():
-            if value and token == value:
+            if value and hmac.compare_digest(token.encode(), value.encode()):
                 granted = name
         if granted is None:
             raise HTTPException(status_code=401, detail="missing or invalid token")
