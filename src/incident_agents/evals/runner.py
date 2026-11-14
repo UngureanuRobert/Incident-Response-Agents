@@ -31,7 +31,7 @@ from .dataset import (
     load_dataset,
     replay_telemetry,
 )
-from .scoring import Case, load_cases, score_case, summarize
+from .scoring import SUITES, Case, load_cases, score_case, summarize
 
 log = logging.getLogger("incident_agents.evals")
 
@@ -270,7 +270,8 @@ async def _stored_results(ctx: AppContext, run_id: str) -> tuple[dict[str, Any],
 
 
 async def run_benchmark(mode: str, planner: str, case_ids: list[str] | None, repeats: int, ctx: AppContext | None = None,
-                        run_id: str | None = None, settings: Settings | None = None, resume: bool = False) -> dict[str, Any]:
+                        run_id: str | None = None, settings: Settings | None = None, resume: bool = False,
+                        suite: str = "main") -> dict[str, Any]:
     """Run (or, with resume=True and the run_id of an interrupted run, continue) a benchmark.
 
     A live run takes hours; every case result is stored as soon as it is scored, so an interrupted run (host asleep,
@@ -282,10 +283,13 @@ async def run_benchmark(mode: str, planner: str, case_ids: list[str] | None, rep
         assert ctx is not None, "resuming needs the Incident Response Agents database"
         config, results = await _stored_results(ctx, run_id)
         mode, planner, repeats = config["mode"], config["planner"], config["repeats"]
+        suite = config.get("suite", "main")
         case_ids = case_ids or config["cases"]
         log.info("resuming %s: %d result(s) already stored", run_id, len(results))
-    cases = _select(load_cases(), case_ids, mode)
-    config = {"mode": mode, "planner": planner, "cases": [c.id for c in cases], "repeats": repeats,
+    if suite not in SUITES:
+        raise ValueError(f"unknown suite {suite!r} (known: {', '.join(SUITES)})")
+    cases = _select(load_cases(SUITES[suite]), case_ids, mode)
+    config = {"mode": mode, "planner": planner, "suite": suite, "cases": [c.id for c in cases], "repeats": repeats,
               "commander_model": settings.commander_model if planner != "heuristic" else None,
               "specialist_mode": settings.specialist_mode, "llm_provider": settings.llm_provider}
     done = {(r["case"], r.get("repeat", 0)) for r in results}
@@ -335,11 +339,13 @@ def _write_report(run_id: str, report: dict[str, Any]) -> None:
     (REPORTS / "runs" / f"{run_id}.json").write_text(json.dumps(report, indent=2, default=str), encoding="utf-8")
 
 
-async def run_cli(mode: str, planner: str, case_ids: list[str], repeats: int, resume: str | None = None) -> dict[str, Any]:
+async def run_cli(mode: str, planner: str, case_ids: list[str], repeats: int, resume: str | None = None,
+                  suite: str = "main") -> dict[str, Any]:
     settings = get_settings()
     ctx = await build_context(settings, pool_size=6)
     try:
-        return await run_benchmark(mode, planner, case_ids or None, repeats, ctx, run_id=resume, settings=settings, resume=bool(resume))
+        return await run_benchmark(mode, planner, case_ids or None, repeats, ctx, run_id=resume, settings=settings, resume=bool(resume),
+                                   suite=suite)
     finally:
         await ctx.close()
 

@@ -6,12 +6,14 @@ gateway:
   baseline: "1.8.0"
   releases:
     "1.8.0": {notes: "baseline"}
+    "1.8.1": {notes: "point the auth client at the new auth-svc service name", env: {AUTH_URL: "http://auth-svc:8000"}}
 auth:
   baseline: "1.4.0"
   releases:
     "1.4.0": {notes: "baseline"}
     "1.4.1": {notes: "move JWT signing key to the new secrets mount", env: {JWT_KEY_PATH: "/run/secrets/auth/jwt-signing.key"}}
     "1.5.0": {notes: "in-process session cache for token validation", behaviors: [token_cache_leak]}
+    "1.6.0": {notes: "record last-seen time on token validation", behaviors: [touch_last_seen]}
 catalog:
   baseline: "3.1.0"
   releases:
@@ -26,6 +28,8 @@ checkout:
     "2.1.1": {notes: "point payment client at the renamed payments service", env: {PAYMENT_URL: "http://payments-service:8000"}}
     "2.1.2": {notes: "dependency bumps (no functional change)"}
     "2.2.0": {notes: "promo code support", behaviors: [promo_none_bug]}
+    "2.1.3": {notes: "configurable upstream timeout", env: {UPSTREAM_TIMEOUT_SECONDS: "5s"}}
+    "2.3.0": {notes: "per-order fraud scoring v2", behaviors: [fraud_score_v2]}
 payment:
   baseline: "2.3.0"
   releases:
@@ -34,3 +38,4 @@ payment:
     "2.3.2": {notes: "read provider timeout from config", env: {PROVIDER_TIMEOUT_SECONDS: "3s"}}
     "2.4.0": {notes: "multi-currency fee calculation", behaviors: [eur_fx_keyerror]}
     "2.5.0": {notes: "refactor provider decline handling", behaviors: [leak_conn_on_decline]}
+    "2.6.0": {notes: "keep provider responses for end-of-day reconciliation", behaviors: [reconciliation_buffer]}

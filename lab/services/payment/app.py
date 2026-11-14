@@ -82,6 +82,8 @@ def build(settings: Settings) -> FastAPI:
     bank = Upstream("bank-gateway", settings.bank_url, timeout=settings.provider_timeout, verify=settings.bank_verify)
     fx_regression = has_behavior(SERVICE, "eur_fx_keyerror")
     leak_on_decline = has_behavior(SERVICE, "leak_conn_on_decline")
+    reconciliation = has_behavior(SERVICE, "reconciliation_buffer")
+    reconciliation_buffer: list[bytearray] = []
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
@@ -135,6 +137,11 @@ def build(settings: Settings) -> FastAPI:
                 await conn.rollback()
                 log.error("payment provider call failed", extra={"peer": "bank-gateway", "error_type": exc.error_type, "error": exc.message[:300]})
                 return JSONResponse({"error": "payment provider unavailable", "error_type": exc.error_type}, status_code=502)
+
+            if reconciliation:
+                # v2.6.0: provider responses (with the raw exchange) are kept in process for the end-of-day
+                # reconciliation job, which reads them from storage instead, so nothing ever drains this buffer.
+                reconciliation_buffer.append(bytearray(256 * 1024))
 
             if response.status_code == 402:
                 if leak_on_decline:

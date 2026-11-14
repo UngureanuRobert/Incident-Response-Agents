@@ -65,6 +65,20 @@ class ShopDbAdmin:
             ).fetchall()
             return len(rows)
 
+    def ensure_job_grants(self) -> None:
+        """Batch jobs run as inventory_job; maintenance jobs on orders (archiving) need it too. Idempotent, also applied
+        to databases initialised before the grant was added to the schema script."""
+        with self._admin() as conn:
+            conn.execute("GRANT SELECT, UPDATE ON orders TO inventory_job")
+
+    def accepts_connections(self) -> bool:
+        try:
+            with self._admin() as conn:
+                conn.execute("SELECT 1")
+            return True
+        except psycopg.Error:
+            return False
+
     def reset_statement_stats(self) -> None:
         with self._admin() as conn:
             conn.execute("SELECT pg_stat_statements_reset()")

@@ -14,6 +14,8 @@ import yaml
 from ..domain.models import IncidentState
 
 CASES_FILE = Path("evals/cases/cases.yaml")
+# main: the 30 development cases; heldout: cases written after the system was frozen, never used to develop it
+SUITES = {"main": CASES_FILE, "heldout": Path("evals/cases/heldout.yaml")}
 
 
 @dataclass

@@ -95,6 +95,49 @@ scenarios:
     steps:
       - {action: bank, rate_limit_rps: 1.0}
 
+  # ---- held-out scenarios (evals/cases/heldout.yaml): written after Incident Response Agents' agents and planners were frozen, and never
+  # used to develop them. Each differs from the scenarios above in component, trigger or fault type.
+  dns_gateway_auth:
+    title: "gateway 1.8.1 points at a non-existent auth host"
+    steps:
+      - {action: deploy, workload: gateway, version: "1.8.1"}
+  bad_config_checkout:
+    title: "checkout 2.1.3 deployed with an unparsable upstream timeout"
+    steps:
+      - {action: deploy, workload: checkout, version: "2.1.3"}
+  pool_config_payment:
+    title: "on-call lowers payment's DB pool with a runtime config change (no release)"
+    steps:
+      - {action: config, workload: payment, actor: oncall-dba, cause: "reduce payment DB connections ahead of database maintenance",
+         env: {DB_POOL_SIZE: "2", DB_POOL_TIMEOUT_SECONDS: "1"}}
+  dependency_down_payment:
+    title: "payment-service stopped"
+    steps:
+      - {action: stop, workload: payment}
+  lock_orders_archive:
+    title: "orders-archive job locks the orders table"
+    steps:
+      - action: job
+        name: orders-archive
+        actor: cron
+        sql: "BEGIN; LOCK TABLE orders IN EXCLUSIVE MODE; SELECT pg_sleep(1800); COMMIT;"
+  database_outage:
+    title: "shop-db stopped"
+    steps:
+      - {action: stop, workload: shop-db}
+  memleak_payment:
+    title: "payment 2.6.0 keeps every provider response in memory"
+    steps:
+      - {action: deploy, workload: payment, version: "2.6.0"}
+  bad_release_auth:
+    title: "auth 1.6.0 writes a column that was never migrated"
+    steps:
+      - {action: deploy, workload: auth, version: "1.6.0"}
+  cpu_regression_checkout:
+    title: "checkout 2.3.0 scores every order with a pure-Python fraud model"
+    steps:
+      - {action: deploy, workload: checkout, version: "2.3.0"}
+
 noise:
   benign_deploy_catalog:
     title: "catalog 3.1.1 (log field rename)"

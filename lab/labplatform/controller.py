@@ -380,6 +380,8 @@ class LabController:
                 latency_ms_min=250, latency_ms_max=650, decline_rate=0.10, rate_limit_rps=0.0,
                 keys={self.store.secret_versions("bank-api-key")[0]["value"]: time.time() + 3650 * 86400}))
             self._try(report, "toxiproxy", lambda: self.toxiproxy.clear("shopdb_payment"))
+            # A stopped datastore first: the job, secret and database steps below need shop-db.
+            self._try(report, "datastores", self._start_datastores)
             self._try(report, "jobs", self._reset_jobs)
             self._try(report, "secrets", self._reset_secrets)
             self._try(report, "database", self._reset_database)
@@ -395,6 +397,18 @@ class LabController:
         except Exception as exc:
             log.exception("reset step %s failed", key)
             report[key] = f"error: {exc}"
+
+    def _start_datastores(self) -> dict:
+        started = {}
+        for w in self.runtime.list_status():
+            if w["kind"] == "datastore" and not w["running"] and not w.get("restarting"):
+                self.runtime.start(w["name"])
+                started[w["name"]] = "started"
+        if started:
+            deadline = time.time() + 90
+            while time.time() < deadline and not self.db.accepts_connections():
+                time.sleep(2)
+        return started
 
     def _reset_jobs(self) -> str:
         for name in self.runtime.jobs():
@@ -413,6 +427,7 @@ class LabController:
 
     def _reset_database(self) -> str:
         self.db.terminate_app_sessions("inventory-reconcile")
+        self.db.ensure_job_grants()
         if not self.db.index_exists(ORDERS_INDEX["name"]):
             self.db.create_index(ORDERS_INDEX["name"], ORDERS_INDEX["table"], ORDERS_INDEX["columns"])
         self.db.delete_migrations_after(BASELINE_MIGRATION)

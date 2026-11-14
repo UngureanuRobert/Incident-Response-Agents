@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
+import hashlib
 import logging
+import math
 import uuid
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import JSONResponse
+from opentelemetry import trace
 from psycopg import errors as pg_errors
 from psycopg_pool import PoolTimeout
 from pydantic import BaseModel
@@ -19,8 +22,21 @@ from ..common.http import Upstream, UpstreamError
 
 SERVICE = "checkout"
 log = logging.getLogger(SERVICE)
+tracer = trace.get_tracer("lab.checkout")
 
 PROMOS = {"WELCOME10": 10, "BLACKFRIDAY": 25, "LOYAL5": 5}
+FRAUD_FEATURES = 900
+
+
+def fraud_score_v2(order_ref: str, customer_id: int, total_cents: int) -> float:
+    """v2.3.0 risk model: pairwise feature crosses evaluated in pure Python for every order (about a million terms)."""
+    seed = int(hashlib.sha256(f"{order_ref}:{customer_id}".encode()).hexdigest()[:8], 16) % 9973
+    score = 0.0
+    for i in range(FRAUD_FEATURES):
+        weight = math.sin(seed + i) * 1e-3
+        for j in range(FRAUD_FEATURES):
+            score += weight * math.cos(i * j + total_cents % 97)
+    return score
 
 
 @dataclass
@@ -62,6 +78,7 @@ def build(settings: Settings) -> FastAPI:
     db = Database("checkout", settings.dsn, max_size=10, timeout=2.0)
     upstreams: dict[str, Upstream] = {}
     promo_bug = has_behavior(SERVICE, "promo_none_bug")
+    fraud_v2 = has_behavior(SERVICE, "fraud_score_v2")
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
@@ -99,6 +116,10 @@ def build(settings: Settings) -> FastAPI:
         prices = {int(k): int(v) for k, v in raw_prices.items()}
         subtotal = sum(prices[i.product_id] * i.qty for i in req.items)
         total = subtotal * (100 - discount_percent(req)) // 100
+        if fraud_v2:
+            with tracer.start_as_current_span("fraud_score") as span:
+                span.set_attribute("fraud.model", "v2")
+                span.set_attribute("fraud.score", fraud_score_v2(order_ref, req.customer_id, total))
 
         try:
             async with db.connection() as conn:

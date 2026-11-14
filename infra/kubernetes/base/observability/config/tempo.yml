@@ -18,7 +18,8 @@ ingester:
 
 compactor:
   compaction:
-    block_retention: 48h
+    # the lab only queries the last ~30 min; a long blocklist makes searches slow and memory-hungry
+    block_retention: 3h
 
 query_frontend:
   search:

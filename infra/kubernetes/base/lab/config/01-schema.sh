@@ -99,6 +99,7 @@ GRANT USAGE ON SCHEMA public TO auth_user, catalog_user, checkout_user, payment_
 GRANT SELECT ON users TO auth_user;
 GRANT SELECT ON products TO catalog_user, checkout_user;
 GRANT SELECT, UPDATE ON inventory TO checkout_user, inventory_job;
+GRANT SELECT, UPDATE ON orders TO inventory_job;
 GRANT SELECT, INSERT, UPDATE ON orders TO checkout_user;
 GRANT USAGE ON SEQUENCE orders_id_seq TO checkout_user;
 GRANT SELECT, INSERT, UPDATE ON payments TO payment_user;

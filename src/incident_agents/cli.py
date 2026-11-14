@@ -125,11 +125,12 @@ def bench_run(mode: str = typer.Option("replay", help="replay | live"),
               planner: str = typer.Option("heuristic", help="heuristic | llm | hybrid"),
               cases: str = typer.Option("", help="comma-separated case ids (default: all for the mode)"),
               repeats: int = 1, output: str = typer.Option("", help="write the JSON report here"),
-              resume: str = typer.Option("", help="run id of an interrupted run to continue (skips the cases it finished)")) -> None:
+              resume: str = typer.Option("", help="run id of an interrupted run to continue (skips the cases it finished)"),
+              suite: str = typer.Option("main", help="main (the 30 development cases) | heldout (never used to develop Incident Response Agents)")) -> None:
     """Run the benchmark (replay datasets or the live lab)."""
     from .evals.runner import run_cli
 
-    report = arun(run_cli(mode, planner, [c for c in cases.split(",") if c], repeats, resume or None))
+    report = arun(run_cli(mode, planner, [c for c in cases.split(",") if c], repeats, resume or None, suite))
     if output:
         with open(output, "w", encoding="utf-8") as fh:
             json.dump(report, fh, indent=2, default=str)

@@ -10,7 +10,9 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import jwt
+import psycopg
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from ..common.config import ConfigError, env_int, env_str, has_behavior
@@ -58,6 +60,7 @@ def build(settings: Settings) -> FastAPI:
     db = Database("auth", settings.dsn, max_size=10, timeout=2.0)
     session_cache: dict[str, dict] = {}
     leak = has_behavior(SERVICE, "token_cache_leak")
+    touch_last_seen = has_behavior(SERVICE, "touch_last_seen")
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
@@ -96,6 +99,16 @@ def build(settings: Settings) -> FastAPI:
         except jwt.InvalidTokenError:
             raise HTTPException(status_code=401, detail="invalid token") from None
         customer_id = int(claims["sub"])
+        if touch_last_seen:
+            # v1.6.0: records the last-seen time on every validation; the release shipped without the migration that
+            # adds users.last_seen_at, so every validation fails.
+            try:
+                async with db.connection() as conn, db.timed("touch_last_seen"):
+                    await conn.execute("UPDATE users SET last_seen_at = now() WHERE customer_id = %s", (customer_id,))
+                    await conn.commit()
+            except psycopg.Error as exc:
+                log.error("token validation failed", extra={"error_type": type(exc).__name__, "error": str(exc)[:300]})
+                return JSONResponse({"error": "token validation failed"}, status_code=500)
         if leak:
             # v1.5.0: per-validation session context is cached forever and keyed by a fresh nonce.
             session_cache[f"{req.token}:{time.monotonic_ns()}"] = {"customer_id": customer_id, "ctx": bytearray(256 * 1024)}
