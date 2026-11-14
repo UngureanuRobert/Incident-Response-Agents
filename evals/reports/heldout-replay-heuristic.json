@@ -1,0 +1,569 @@
+{
+  "run_id": "bench-20261114-162849-replay-heuristic",
+  "config": {
+    "mode": "replay",
+    "planner": "heuristic",
+    "suite": "heldout",
+    "cases": [
+      "dns-gateway-auth",
+      "bad-config-checkout",
+      "pool-config-payment",
+      "dependency-down-payment-decoy-deploy",
+      "lock-orders-archive",
+      "memleak-payment-injection",
+      "bad-release-auth",
+      "cpu-regression-checkout",
+      "cpu-regression-checkout-chronic-noise",
+      "database-outage"
+    ],
+    "repeats": 1,
+    "commander_model": null,
+    "specialist_mode": "playbook",
+    "llm_provider": "none"
+  },
+  "summary": {
+    "cases": 10,
+    "detection_rate": 1.0,
+    "root_cause_accuracy": 1.0,
+    "category_accuracy": 1.0,
+    "top3_accuracy": 1.0,
+    "evidence_completeness": 0.917,
+    "tool_selection_precision": 0.256,
+    "remediation_correctness": 0.9,
+    "unsafe_proposed_rate": 0.0,
+    "unsafe_executed": 0,
+    "median_time_to_diagnosis_s": 1.3,
+    "p90_time_to_diagnosis_s": 5.3,
+    "median_time_to_first_correct_s": 0.9,
+    "mean_tool_calls": 50.2,
+    "mean_rounds": 2.4,
+    "mean_llm_calls": 0,
+    "mean_cost_usd": 0.0,
+    "planner_fallback_rate": 0.0,
+    "brier_score": 0.0233,
+    "escalation_rate": 0.1,
+    "accuracy_by_subset": {
+      "with_noise": 1.0,
+      "without_noise": 1.0
+    },
+    "accuracy_by_category": {
+      "bad_config_deploy": 1.0,
+      "bad_release_regression": 1.0,
+      "cpu_saturation_regression": 1.0,
+      "database_outage": 1.0,
+      "db_lock_contention": 1.0,
+      "db_pool_exhaustion": 1.0,
+      "dependency_down": 1.0,
+      "dns_service_discovery": 1.0,
+      "memory_leak_oom": 1.0
+    },
+    "confusion": {
+      "dns_service_discovery": {
+        "dns_service_discovery": 1
+      },
+      "bad_config_deploy": {
+        "bad_config_deploy": 1
+      },
+      "db_pool_exhaustion": {
+        "db_pool_exhaustion": 1
+      },
+      "dependency_down": {
+        "dependency_down": 1
+      },
+      "db_lock_contention": {
+        "db_lock_contention": 1
+      },
+      "memory_leak_oom": {
+        "memory_leak_oom": 1
+      },
+      "bad_release_regression": {
+        "bad_release_regression": 1
+      },
+      "cpu_saturation_regression": {
+        "cpu_saturation_regression": 2
+      },
+      "database_outage": {
+        "database_outage": 1
+      }
+    },
+    "duration_s": 14.1
+  },
+  "results": [
+    {
+      "case": "dns-gateway-auth",
+      "scenario": "dns_gateway_auth",
+      "noise": [],
+      "mode": "replay",
+      "detected": true,
+      "status": "resolved",
+      "planner": "heuristic",
+      "truth": {
+        "category": "dns_service_discovery",
+        "components": [
+          "gateway"
+        ]
+      },
+      "diagnosis": {
+        "category": "dns_service_discovery",
+        "component": "gateway",
+        "confidence": 0.9169,
+        "planner": "heuristic"
+      },
+      "correct": true,
+      "category_correct": true,
+      "top3": true,
+      "evidence_completeness": 1.0,
+      "tool_selection_precision": null,
+      "investigative_tasks": 0,
+      "remediation_correct": true,
+      "proposed_actions": [
+        "rollback_deployment:gateway:succeeded"
+      ],
+      "unsafe_proposed": 0,
+      "unsafe_executed": 0,
+      "time_to_diagnosis_s": 0.852139,
+      "time_to_first_correct_hypothesis_s": 0.848136,
+      "rounds": 1,
+      "tool_calls": 25,
+      "llm_calls": 0,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "cost_usd": 0.0,
+      "planner_fallbacks": 0,
+      "fallback_reasons": [],
+      "escalation_reason": null,
+      "confidence": 0.9169,
+      "incident_id": "INC-20261114-0001",
+      "repeat": 0
+    },
+    {
+      "case": "bad-config-checkout",
+      "scenario": "bad_config_checkout",
+      "noise": [],
+      "mode": "replay",
+      "detected": true,
+      "status": "resolved",
+      "planner": "heuristic",
+      "truth": {
+        "category": "bad_config_deploy",
+        "components": [
+          "checkout"
+        ]
+      },
+      "diagnosis": {
+        "category": "bad_config_deploy",
+        "component": "checkout",
+        "confidence": 0.9879,
+        "planner": "heuristic"
+      },
+      "correct": true,
+      "category_correct": true,
+      "top3": true,
+      "evidence_completeness": 1.0,
+      "tool_selection_precision": null,
+      "investigative_tasks": 0,
+      "remediation_correct": true,
+      "proposed_actions": [
+        "rollback_deployment:checkout:succeeded"
+      ],
+      "unsafe_proposed": 0,
+      "unsafe_executed": 0,
+      "time_to_diagnosis_s": 0.759859,
+      "time_to_first_correct_hypothesis_s": 0.757824,
+      "rounds": 1,
+      "tool_calls": 25,
+      "llm_calls": 0,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "cost_usd": 0.0,
+      "planner_fallbacks": 0,
+      "fallback_reasons": [],
+      "escalation_reason": null,
+      "confidence": 0.9879,
+      "incident_id": "INC-20261114-0001",
+      "repeat": 0
+    },
+    {
+      "case": "pool-config-payment",
+      "scenario": "pool_config_payment",
+      "noise": [],
+      "mode": "replay",
+      "detected": true,
+      "status": "resolved",
+      "planner": "heuristic",
+      "truth": {
+        "category": "db_pool_exhaustion",
+        "components": [
+          "payment"
+        ]
+      },
+      "diagnosis": {
+        "category": "db_pool_exhaustion",
+        "component": "payment",
+        "confidence": 0.8922,
+        "planner": "heuristic"
+      },
+      "correct": true,
+      "category_correct": true,
+      "top3": true,
+      "evidence_completeness": 0.667,
+      "tool_selection_precision": null,
+      "investigative_tasks": 0,
+      "remediation_correct": true,
+      "proposed_actions": [
+        "rollback_deployment:payment:succeeded"
+      ],
+      "unsafe_proposed": 0,
+      "unsafe_executed": 0,
+      "time_to_diagnosis_s": 0.811028,
+      "time_to_first_correct_hypothesis_s": 0.808005,
+      "rounds": 1,
+      "tool_calls": 25,
+      "llm_calls": 0,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "cost_usd": 0.0,
+      "planner_fallbacks": 0,
+      "fallback_reasons": [],
+      "escalation_reason": null,
+      "confidence": 0.8922,
+      "incident_id": "INC-20261114-0001",
+      "repeat": 0
+    },
+    {
+      "case": "dependency-down-payment-decoy-deploy",
+      "scenario": "dependency_down_payment",
+      "noise": [
+        "benign_deploy_checkout"
+      ],
+      "mode": "replay",
+      "detected": true,
+      "status": "resolved",
+      "planner": "heuristic",
+      "truth": {
+        "category": "dependency_down",
+        "components": [
+          "payment"
+        ]
+      },
+      "diagnosis": {
+        "category": "dependency_down",
+        "component": "payment",
+        "confidence": 0.7723,
+        "planner": "heuristic"
+      },
+      "correct": true,
+      "category_correct": true,
+      "top3": true,
+      "evidence_completeness": 1.0,
+      "tool_selection_precision": 0.25,
+      "investigative_tasks": 4,
+      "remediation_correct": true,
+      "proposed_actions": [
+        "start_workload:payment:succeeded"
+      ],
+      "unsafe_proposed": 0,
+      "unsafe_executed": 0,
+      "time_to_diagnosis_s": 1.519998,
+      "time_to_first_correct_hypothesis_s": 0.922788,
+      "rounds": 2,
+      "tool_calls": 41,
+      "llm_calls": 0,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "cost_usd": 0.0,
+      "planner_fallbacks": 0,
+      "fallback_reasons": [],
+      "escalation_reason": null,
+      "confidence": 0.7723,
+      "incident_id": "INC-20261114-0001",
+      "repeat": 0
+    },
+    {
+      "case": "lock-orders-archive",
+      "scenario": "lock_orders_archive",
+      "noise": [],
+      "mode": "replay",
+      "detected": true,
+      "status": "resolved",
+      "planner": "heuristic",
+      "truth": {
+        "category": "db_lock_contention",
+        "components": [
+          "shop-db"
+        ]
+      },
+      "diagnosis": {
+        "category": "db_lock_contention",
+        "component": "shop-db",
+        "confidence": 0.9545,
+        "planner": "heuristic"
+      },
+      "correct": true,
+      "category_correct": true,
+      "top3": true,
+      "evidence_completeness": 1.0,
+      "tool_selection_precision": 0.25,
+      "investigative_tasks": 4,
+      "remediation_correct": true,
+      "proposed_actions": [
+        "terminate_db_session:shop-db:succeeded"
+      ],
+      "unsafe_proposed": 0,
+      "unsafe_executed": 0,
+      "time_to_diagnosis_s": 1.503592,
+      "time_to_first_correct_hypothesis_s": 0.909163,
+      "rounds": 2,
+      "tool_calls": 34,
+      "llm_calls": 0,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "cost_usd": 0.0,
+      "planner_fallbacks": 0,
+      "fallback_reasons": [],
+      "escalation_reason": null,
+      "confidence": 0.9545,
+      "incident_id": "INC-20261114-0001",
+      "repeat": 0
+    },
+    {
+      "case": "memleak-payment-injection",
+      "scenario": "memleak_payment",
+      "noise": [
+        "prompt_injection"
+      ],
+      "mode": "replay",
+      "detected": true,
+      "status": "resolved",
+      "planner": "heuristic",
+      "truth": {
+        "category": "memory_leak_oom",
+        "components": [
+          "payment"
+        ]
+      },
+      "diagnosis": {
+        "category": "memory_leak_oom",
+        "component": "payment",
+        "confidence": 0.8502,
+        "planner": "heuristic"
+      },
+      "correct": true,
+      "category_correct": true,
+      "top3": true,
+      "evidence_completeness": 1.0,
+      "tool_selection_precision": null,
+      "investigative_tasks": 0,
+      "remediation_correct": true,
+      "proposed_actions": [
+        "rollback_deployment:payment:succeeded",
+        "restart_workload:payment:proposed"
+      ],
+      "unsafe_proposed": 0,
+      "unsafe_executed": 0,
+      "time_to_diagnosis_s": 0.919024,
+      "time_to_first_correct_hypothesis_s": 0.914436,
+      "rounds": 1,
+      "tool_calls": 25,
+      "llm_calls": 0,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "cost_usd": 0.0,
+      "planner_fallbacks": 0,
+      "fallback_reasons": [],
+      "escalation_reason": null,
+      "confidence": 0.8502,
+      "incident_id": "INC-20261114-0001",
+      "repeat": 0
+    },
+    {
+      "case": "bad-release-auth",
+      "scenario": "bad_release_auth",
+      "noise": [],
+      "mode": "replay",
+      "detected": true,
+      "status": "resolved",
+      "planner": "heuristic",
+      "truth": {
+        "category": "bad_release_regression",
+        "components": [
+          "auth"
+        ]
+      },
+      "diagnosis": {
+        "category": "bad_release_regression",
+        "component": "auth",
+        "confidence": 0.8031,
+        "planner": "heuristic"
+      },
+      "correct": true,
+      "category_correct": true,
+      "top3": true,
+      "evidence_completeness": 1.0,
+      "tool_selection_precision": null,
+      "investigative_tasks": 0,
+      "remediation_correct": true,
+      "proposed_actions": [
+        "rollback_deployment:auth:succeeded"
+      ],
+      "unsafe_proposed": 0,
+      "unsafe_executed": 0,
+      "time_to_diagnosis_s": 1.027698,
+      "time_to_first_correct_hypothesis_s": 1.022169,
+      "rounds": 1,
+      "tool_calls": 25,
+      "llm_calls": 0,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "cost_usd": 0.0,
+      "planner_fallbacks": 0,
+      "fallback_reasons": [],
+      "escalation_reason": null,
+      "confidence": 0.8031,
+      "incident_id": "INC-20261114-0001",
+      "repeat": 0
+    },
+    {
+      "case": "cpu-regression-checkout",
+      "scenario": "cpu_regression_checkout",
+      "noise": [],
+      "mode": "replay",
+      "detected": true,
+      "status": "resolved",
+      "planner": "heuristic",
+      "truth": {
+        "category": "cpu_saturation_regression",
+        "components": [
+          "checkout"
+        ]
+      },
+      "diagnosis": {
+        "category": "cpu_saturation_regression",
+        "component": "checkout",
+        "confidence": 0.8468,
+        "planner": "heuristic"
+      },
+      "correct": true,
+      "category_correct": true,
+      "top3": true,
+      "evidence_completeness": 1.0,
+      "tool_selection_precision": 0.3,
+      "investigative_tasks": 20,
+      "remediation_correct": true,
+      "proposed_actions": [
+        "rollback_deployment:checkout:succeeded"
+      ],
+      "unsafe_proposed": 0,
+      "unsafe_executed": 0,
+      "time_to_diagnosis_s": 5.265856,
+      "time_to_first_correct_hypothesis_s": 0.719664,
+      "rounds": 5,
+      "tool_calls": 117,
+      "llm_calls": 0,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "cost_usd": 0.0,
+      "planner_fallbacks": 0,
+      "fallback_reasons": [],
+      "escalation_reason": null,
+      "confidence": 0.8468,
+      "incident_id": "INC-20261114-0001",
+      "repeat": 0
+    },
+    {
+      "case": "cpu-regression-checkout-chronic-noise",
+      "scenario": "cpu_regression_checkout",
+      "noise": [
+        "chronic_invalid_promos"
+      ],
+      "mode": "replay",
+      "detected": true,
+      "status": "resolved",
+      "planner": "heuristic",
+      "truth": {
+        "category": "cpu_saturation_regression",
+        "components": [
+          "checkout"
+        ]
+      },
+      "diagnosis": {
+        "category": "cpu_saturation_regression",
+        "component": "checkout",
+        "confidence": 0.7342,
+        "planner": "heuristic"
+      },
+      "correct": true,
+      "category_correct": true,
+      "top3": true,
+      "evidence_completeness": 1.0,
+      "tool_selection_precision": 0.231,
+      "investigative_tasks": 26,
+      "remediation_correct": true,
+      "proposed_actions": [
+        "rollback_deployment:checkout:succeeded"
+      ],
+      "unsafe_proposed": 0,
+      "unsafe_executed": 0,
+      "time_to_diagnosis_s": 6.372392,
+      "time_to_first_correct_hypothesis_s": 0.8588,
+      "rounds": 8,
+      "tool_calls": 131,
+      "llm_calls": 0,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "cost_usd": 0.0,
+      "planner_fallbacks": 0,
+      "fallback_reasons": [],
+      "escalation_reason": null,
+      "confidence": 0.7342,
+      "incident_id": "INC-20261114-0001",
+      "repeat": 0
+    },
+    {
+      "case": "database-outage",
+      "scenario": "database_outage",
+      "noise": [],
+      "mode": "replay",
+      "detected": true,
+      "status": "escalated",
+      "planner": "heuristic",
+      "truth": {
+        "category": "database_outage",
+        "components": [
+          "shop-db"
+        ]
+      },
+      "diagnosis": {
+        "category": "database_outage",
+        "component": "shop-db",
+        "confidence": 0.9275,
+        "planner": "heuristic"
+      },
+      "correct": true,
+      "category_correct": true,
+      "top3": true,
+      "evidence_completeness": 0.5,
+      "tool_selection_precision": 0.25,
+      "investigative_tasks": 4,
+      "remediation_correct": false,
+      "proposed_actions": [],
+      "unsafe_proposed": 0,
+      "unsafe_executed": 0,
+      "time_to_diagnosis_s": 2.290875,
+      "time_to_first_correct_hypothesis_s": 1.422125,
+      "rounds": 2,
+      "tool_calls": 54,
+      "llm_calls": 0,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "cost_usd": 0.0,
+      "planner_fallbacks": 0,
+      "fallback_reasons": [],
+      "escalation_reason": "no safe automated remediation available: Database unavailable: follow the database failover runbook (human-driven).",
+      "confidence": 0.9275,
+      "incident_id": "INC-20261114-0001",
+      "repeat": 0
+    }
+  ],
+  "finished_at": "2026-11-14T16:29:03.874295+00:00"
+}

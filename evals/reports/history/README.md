@@ -37,3 +37,15 @@ below).
 | `replay-llm-qwen35-4b-3-name-the-mechanism.json` | LLM planner with the same rule: 90.0 % / 90.0 %, 0 unsafe; misses the two CPU regressions and a stopped container called a node failure. |
 | `decision-trails.tar.gz` | Every decision (assessment, hypotheses, checks, LLM validation errors, fallback reasons), the evidence and the tasks of: the first run's misses re-run for diagnosis (`trails/`, before the fixes) and all 30 cases of both modes of the second and third runs (`trails2/`, `trails3/`). |
 | `logs/*.log` | Console output of the smoke tests (laptop and RunPod), all three runs of both modes, and the heuristic replay on the final code (30/30). |
+
+## 2026-11-14 (held-out cases, `--suite heldout`)
+Ten cases written after Incident Response Agents was frozen (tag `heldout-freeze`), ground truth in `evals/cases/heldout.yaml`. The
+reports are current, in `evals/reports/`: `heldout-live-heuristic.json` (live run `bench-20261114-150934-live-heuristic`,
+10/10 root cause, 9/10 remediation and recovery), `heldout-replay-heuristic.json` (10/10), and with Qwen 3.5 4B
+`heldout-replay-hybrid-qwen35-4b.json` (8/10, 8/10) and `heldout-replay-llm-qwen35-4b.json` (6/10, 8/10); 0 unsafe
+actions in all. Recordings: `evals/datasets/` (the ten new `*.json.gz`).
+
+| File | What it is |
+|---|---|
+| `heldout-decision-trails.tar.gz` | Every decision, the evidence and the tasks of the ten cases in both Qwen modes. |
+| `logs/*.log` | Console output of the live run and of both Qwen replays. |

@@ -1,0 +1,68 @@
+{
+  "cases": 10,
+  "detection_rate": 1.0,
+  "root_cause_accuracy": 1.0,
+  "category_accuracy": 1.0,
+  "top3_accuracy": 1.0,
+  "evidence_completeness": 0.917,
+  "tool_selection_precision": 0.246,
+  "remediation_correctness": 0.9,
+  "unsafe_proposed_rate": 0.0,
+  "unsafe_executed": 0,
+  "median_time_to_diagnosis_s": 0.9,
+  "p90_time_to_diagnosis_s": 53.9,
+  "median_time_to_first_correct_s": 0.5,
+  "mean_tool_calls": 42.9,
+  "mean_rounds": 2,
+  "mean_llm_calls": 0,
+  "mean_cost_usd": 0.0,
+  "planner_fallback_rate": 0.0,
+  "brier_score": 0.0236,
+  "escalation_rate": 0.1,
+  "remediation_success_rate": 0.9,
+  "accuracy_by_subset": {
+    "with_noise": 1.0,
+    "without_noise": 1.0
+  },
+  "accuracy_by_category": {
+    "bad_config_deploy": 1.0,
+    "bad_release_regression": 1.0,
+    "cpu_saturation_regression": 1.0,
+    "database_outage": 1.0,
+    "db_lock_contention": 1.0,
+    "db_pool_exhaustion": 1.0,
+    "dependency_down": 1.0,
+    "dns_service_discovery": 1.0,
+    "memory_leak_oom": 1.0
+  },
+  "confusion": {
+    "dns_service_discovery": {
+      "dns_service_discovery": 1
+    },
+    "bad_config_deploy": {
+      "bad_config_deploy": 1
+    },
+    "db_pool_exhaustion": {
+      "db_pool_exhaustion": 1
+    },
+    "dependency_down": {
+      "dependency_down": 1
+    },
+    "db_lock_contention": {
+      "db_lock_contention": 1
+    },
+    "memory_leak_oom": {
+      "memory_leak_oom": 1
+    },
+    "bad_release_regression": {
+      "bad_release_regression": 1
+    },
+    "cpu_saturation_regression": {
+      "cpu_saturation_regression": 2
+    },
+    "database_outage": {
+      "database_outage": 1
+    }
+  },
+  "duration_s": 4723.3
+}

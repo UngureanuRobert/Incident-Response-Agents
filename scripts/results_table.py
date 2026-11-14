@@ -1,6 +1,7 @@
 """Render benchmark reports into the README results section (between the RESULTS markers).
 
     uv run python scripts/results_table.py evals/reports/live-heuristic.json evals/reports/replay-heuristic.json
+    uv run python scripts/results_table.py --heldout evals/reports/heldout-live-heuristic.json ...   # HELDOUT markers
 """
 
 from __future__ import annotations
@@ -10,7 +11,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-BEGIN, END = "<!-- RESULTS:BEGIN -->", "<!-- RESULTS:END -->"
+SECTIONS = {"results": ("<!-- RESULTS:BEGIN -->", "<!-- RESULTS:END -->", "Latest results"),
+            "heldout": ("<!-- HELDOUT:BEGIN -->", "<!-- HELDOUT:END -->", "Held-out results")}
 
 ROWS = [
     ("Root-cause accuracy (category + component)", "root_cause_accuracy", "pct"),
@@ -59,11 +61,12 @@ def fmt(summary: dict, key, kind: str) -> str:
     return f"{a:.1f} / {b:.1f}"
 
 
-def main(paths: list[str]) -> int:
+def main(paths: list[str], section: str = "results") -> int:
+    BEGIN, END, title = SECTIONS[section]
     reports = [json.loads(Path(p).read_text(encoding="utf-8")) for p in paths]
     headers = [f"{r['config']['mode']} · {r['config']['planner']}" + (f" ({r['config']['commander_model']})" if r["config"].get("commander_model") else "")
                for r in reports]
-    lines = [BEGIN, "", f"Latest results ({', '.join(f'`{Path(p).name}`' for p in paths)}; {reports[0]['summary']['cases']} cases):", "",
+    lines = [BEGIN, "", f"{title} ({', '.join(f'`{Path(p).name}`' for p in paths)}; {reports[0]['summary']['cases']} cases):", "",
              "| Metric | " + " | ".join(headers) + " |", "|---|" + "---|" * len(reports)]
     for label, key, kind in ROWS:
         lines.append(f"| {label} | " + " | ".join(fmt(r["summary"], key, kind) for r in reports) + " |")
@@ -82,4 +85,7 @@ def main(paths: list[str]) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+    args = sys.argv[1:]
+    if args and args[0] == "--heldout":
+        sys.exit(main(args[1:], "heldout"))
+    sys.exit(main(args))

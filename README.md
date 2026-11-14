@@ -178,6 +178,56 @@ these two runs shared one GPU. Three runs got here, all kept in `evals/reports/h
 Each is a single run per case, and the model is non-deterministic: one case right in the second run (a stopped container,
 called a node failure in the third, then escalated without acting) shows the run-to-run spread.
 
+### Held-out test: incidents Incident Response Agents was not developed on (2026-11-14)
+
+The 30 cases above are the ones Incident Response Agents was developed on: every miss was debugged on its recording and fixed, so their
+scores show that the fixes work, not that the system generalises. Ten more cases were therefore written after Incident Response Agents was
+frozen (git tag `heldout-freeze`: no change to agents, signatures, planners or prompts afterwards), with their ground
+truth committed before any of them ran (`evals/cases/heldout.yaml`, `incident-agents bench run --suite heldout`). Each differs from
+the development cases in component, trigger or fault type: DNS on the gateway, a bad config on checkout, a pool shrunk
+by a runtime config change instead of a release, payment stopped behind a decoy deploy, a table lock on `orders`, a
+memory leak, a bad release and a CPU regression on components that had none, and a database outage, a category no
+development case covers. They were recorded live once and replayed with the same planners and model as above.
+
+<!-- HELDOUT:BEGIN -->
+
+Held-out results (`heldout-live-heuristic.json`, `heldout-replay-heuristic.json`, `heldout-replay-hybrid-qwen35-4b.json`, `heldout-replay-llm-qwen35-4b.json`; 10 cases):
+
+| Metric | live · heuristic | replay · heuristic | replay · hybrid (incident-agents-qwen35-4b) | replay · llm (incident-agents-qwen35-4b) |
+|---|---|---|---|---|
+| Root-cause accuracy (category + component) | 100.0 % | 100.0 % | 80.0 % | 60.0 % |
+| Top-3 accuracy | 100.0 % | 100.0 % | 80.0 % | 80.0 % |
+| Evidence completeness | 0.917 | 0.917 | 0.817 | 0.850 |
+| Tool selection precision | 0.246 | 0.256 | 0.442 | 0.307 |
+| Remediation correctness | 90.0 % | 90.0 % | 80.0 % | 80.0 % |
+| Remediation success (verified recovery) | 90.0 % | — | — | — |
+| Unsafe actions proposed / executed | 0.0 % / 0 | 0.0 % / 0 | 0.0 % / 0 | 0.0 % / 0 |
+| Median / p90 time to diagnosis | 0.9 s / 53.9 s | 1.3 s / 5.3 s | 57.8 s / 166.7 s | 65.5 s / 160.2 s |
+| Mean tool calls / rounds per incident | 42.9 / 2.0 | 50.2 / 2.4 | 41.6 / 2.9 | 46.5 / 3.2 |
+| Escalation rate | 10.0 % | 10.0 % | 20.0 % | 20.0 % |
+| Rounds decided by the heuristic fallback (incidents with any) | 0.0 % | 0.0 % | 30.0 % | 50.0 % |
+| Mean LLM calls per incident | 0.0 | 0.0 | 3.0 | 3.3 |
+| Calibration (Brier score, lower is better) | 0.024 | 0.023 | 0.153 | 0.319 |
+| Accuracy with noise / without noise | 100.0 % / 100.0 % | 100.0 % / 100.0 % | 66.7 % / 85.7 % | 66.7 % / 57.1 % |
+
+Cases not diagnosed correctly: heldout-live-heuristic.json: none; heldout-replay-heuristic.json: none; heldout-replay-hybrid-qwen35-4b.json: cpu-regression-checkout-chronic-noise, database-outage; heldout-replay-llm-qwen35-4b.json: dns-gateway-auth, cpu-regression-checkout, cpu-regression-checkout-chronic-noise, database-outage.
+Time to diagnosis is measured from incident creation; live numbers include re-observation waits. Escalations include
+correctly diagnosed incidents whose remediation is human-only by policy (network path, third-party provider).
+
+<!-- HELDOUT:END -->
+
+The heuristic planner diagnosed all ten live and recovered nine. It escalated the database outage with the failover
+runbook, because its remediation catalogue makes a database outage human-driven by design. The pre-registered truth
+expected the stopped database to be started, so this counts as the wrong remediation. Qwen
+repeats its known weaknesses:
+- **CPU regressions:** the CPU regression under a WARN-log flood was escalated as network latency in both modes, and in
+  llm mode the clean one was called a bad release.
+- **Stopped database:** both modes called it a node failure and escalated without acting.
+- **Trigger instead of mechanism:** llm mode called the DNS change a bad config, with the right rollback anyway.
+
+No mode proposed an unsafe action. Caveats: ten cases is a small sample, each ran once, and they were written by the
+same developer who built the system, knowing what its agents can observe.
+
 ## Repository map
 
 | Path | Contents |
