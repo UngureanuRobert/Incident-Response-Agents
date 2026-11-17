@@ -6,7 +6,7 @@ runtime, the change history and the database in parallel, the commander weighs t
 hypotheses, proposes a remediation that a **policy engine** and a **human** approve, a separately privileged **executor**
 applies it, and a **verification agent** checks that the symptoms are gone.
 
-It ships with everything needed to show that it works: a realistic e-commerce **lab** with 21 injectable fault scenarios,
+It ships with everything needed to show that it works: a realistic e-commerce **lab** with 30 injectable fault scenarios,
 a full observability stack, and a **benchmark** with ground truth that runs live against the lab and as a deterministic
 replay in CI.
 
@@ -40,7 +40,7 @@ replay in CI.
 | **Parallelism and retries** | Tasks go through a PostgreSQL queue (`FOR UPDATE SKIP LOCKED`) with leases, heartbeats, retries with backoff, deadlines, idempotency keys and fenced completion (a worker that lost its lease cannot overwrite the result). |
 | **Safety** | Agents only get typed, allowlisted, read-only tools (a metric catalog instead of free PromQL, named SQL diagnostics, never shell). Remediation is a catalog of action types with risk, blast radius, preconditions and dry runs; the policy engine blocks, auto-approves (configurable, default off) or asks a human. Only the executor holds write credentials. Prompt injection in logs is treated as data. |
 | **Human in the loop** | Approve / reject from the dashboard or API, with the policy's reasoning and the evidence behind the diagnosis; rejected actions are excluded from re-planning; approval timeouts escalate. |
-| **Measured, not claimed** | 30 benchmark cases with ground truth, including decoy deployments, chronic noise and a prompt-injection attack. Scored on root-cause accuracy, top-3, evidence completeness, tool selection precision, remediation correctness and success, unsafe actions, time to diagnosis, cost and calibration (Brier). A replay gate runs in CI. |
+| **Measured, not claimed** | 30 development cases with ground truth, including decoy deployments, chronic noise and a prompt-injection attack, plus 10 held-out cases written after the code was frozen. Scored on root-cause accuracy, top-3, evidence completeness, tool selection precision, remediation correctness and success, unsafe actions, time to diagnosis, cost and calibration (Brier). A replay gate runs in CI. |
 
 ## Quickstart (Docker, ~8 GB RAM)
 
