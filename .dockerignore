@@ -1,0 +1,25 @@
+# Build context for infra/docker/incident-agents.Dockerfile and lab.Dockerfile (both use the repository root).
+# They copy only pyproject.toml, uv.lock, README.md, src/, evals/, lab/ and dashboard/; everything else here is
+# local state that only slows the context transfer (lab/.venv alone is ~165 MB) or must not reach an image.
+
+# secrets and local state
+.env
+backups/
+.git/
+.github/
+
+# virtual environments, caches, build output
+.venv/
+lab/.venv/
+**/__pycache__/
+**/*.pyc
+**/.pytest_cache/
+**/.ruff_cache/
+dashboard/node_modules/
+dashboard/dist/
+
+# not copied by any Dockerfile (configs under infra/ reach containers as volumes, not through the build)
+docs/
+tests/
+scripts/
+infra/
