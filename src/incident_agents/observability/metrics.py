@@ -7,7 +7,7 @@ from prometheus_client import Counter, Gauge, Histogram
 INCIDENTS = Counter("incident_agents_incidents_total", "Incidents created", ["source"])
 INCIDENT_OUTCOMES = Counter("incident_agents_incident_outcomes_total", "Incidents reaching a terminal state", ["status"])
 TIME_TO_DIAGNOSIS = Histogram("incident_agents_time_to_diagnosis_seconds", "Incident creation to diagnosis",
-                              buckets=(15, 30, 45, 60, 90, 120, 180, 240, 300, 450, 600, 900))
+                              buckets=(0.5, 1, 2, 5, 10, 15, 30, 45, 60, 90, 120, 180, 240, 300, 450, 600, 900))
 ROUNDS = Counter("incident_agents_investigation_rounds_total", "Investigation rounds", ["planner"])
 DECISIONS = Counter("incident_agents_planner_decisions_total", "Planner decisions", ["planner", "decision", "fallback"])
 AGENT_TASKS = Counter("incident_agents_agent_tasks_total", "Agent tasks finished", ["agent", "focus", "status"])
@@ -26,3 +26,11 @@ APPROVALS = Counter("incident_agents_approvals_total", "Approval decisions", ["d
 TASK_RETRIES = Counter("incident_agents_task_retries_total", "Agent task retries", ["agent"])
 RUN_CLAIMS = Counter("incident_agents_workflow_claims_total", "Workflow run claims by orchestrators", ["resumed"])
 ACTIVE_RUNS = Gauge("incident_agents_active_workflow_runs", "Workflow runs being driven by this orchestrator")
+# Counts shown as whole numbers come from the event store: Prometheus increase() extrapolates and returns fractions.
+INCIDENTS_24H = Gauge("incident_agents_incidents_24h", "Incidents opened in the last 24 h, by current status", ["status"])
+BLOCKED_ACTIONS_24H = Gauge("incident_agents_policy_blocked_actions_24h", "Proposed actions the policy blocked in the last 24 h")
+MEDIAN_TTD_24H = Gauge("incident_agents_median_time_to_diagnosis_24h_seconds", "Median time to diagnosis over the last 24 h")
+POLICY_BLOCKS = Counter("incident_agents_policy_blocks_total", "Remediation proposals blocked by the policy", ["type"])
+API_REJECTIONS = Counter("incident_agents_api_rejections_total", "API requests refused", ["reason"])
+for _reason in ("missing_key", "invalid_key", "forbidden_role", "invalid_webhook_token"):
+    API_REJECTIONS.labels(reason=_reason)

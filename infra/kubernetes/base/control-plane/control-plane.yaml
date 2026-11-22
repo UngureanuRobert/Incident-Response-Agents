@@ -28,9 +28,9 @@ data:
   INCIDENT_AGENTS_LOKI_URL: http://loki.incident-agents-observability.svc:3100
   INCIDENT_AGENTS_TEMPO_URL: http://tempo.incident-agents-observability.svc:3200
   INCIDENT_AGENTS_LAB_URL: http://lab-platform.incident-agents-lab.svc:8090
-  INCIDENT_AGENTS_PLANNER: hybrid
+  INCIDENT_AGENTS_PLANNER: heuristic
   INCIDENT_AGENTS_SPECIALIST_MODE: playbook
-  INCIDENT_AGENTS_LLM_PROVIDER: hosted
+  INCIDENT_AGENTS_LLM_PROVIDER: none
   INCIDENT_AGENTS_COMMANDER_MODEL: incident-agents-qwen35-4b
   INCIDENT_AGENTS_SPECIALIST_MODEL: incident-agents-qwen35-4b
   INCIDENT_AGENTS_AUTO_APPROVE_MAX_RISK: none

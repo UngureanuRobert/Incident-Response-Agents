@@ -17,33 +17,35 @@
  "panels": [
   {
    "type": "row",
-   "title": "Incidents",
+   "title": "Last 24 hours",
    "collapsed": false,
+   "id": 1,
    "gridPos": {
-    "w": 24,
-    "h": 1,
     "x": 0,
-    "y": 0
+    "y": 0,
+    "w": 24,
+    "h": 1
    },
-   "panels": [],
-   "id": 1
+   "panels": []
   },
   {
    "type": "stat",
-   "title": "Incidents (24h)",
+   "title": "Incidents",
    "datasource": {
     "type": "prometheus",
     "uid": "prometheus"
    },
    "gridPos": {
-    "w": 4,
+    "w": 3,
     "h": 4,
     "x": 0,
     "y": 1
    },
    "fieldConfig": {
     "defaults": {
-     "unit": "short"
+     "unit": "short",
+     "decimals": 0,
+     "noValue": "\u2014"
     },
     "overrides": []
    },
@@ -54,7 +56,7 @@
      ]
     },
     "colorMode": "value",
-    "graphMode": "area"
+    "graphMode": "none"
    },
    "targets": [
     {
@@ -62,7 +64,7 @@
       "type": "prometheus",
       "uid": "prometheus"
      },
-     "expr": "sum(increase(incident_agents_incidents_total[24h]))",
+     "expr": "sum(max by (status) (incident_agents_incidents_24h))",
      "refId": "A"
     }
    ],
@@ -70,20 +72,22 @@
   },
   {
    "type": "stat",
-   "title": "Resolved (24h)",
+   "title": "Resolved",
    "datasource": {
     "type": "prometheus",
     "uid": "prometheus"
    },
    "gridPos": {
-    "w": 4,
+    "w": 3,
     "h": 4,
-    "x": 4,
+    "x": 3,
     "y": 1
    },
    "fieldConfig": {
     "defaults": {
-     "unit": "short"
+     "unit": "short",
+     "decimals": 0,
+     "noValue": "\u2014"
     },
     "overrides": []
    },
@@ -94,7 +98,7 @@
      ]
     },
     "colorMode": "value",
-    "graphMode": "area"
+    "graphMode": "none"
    },
    "targets": [
     {
@@ -102,7 +106,7 @@
       "type": "prometheus",
       "uid": "prometheus"
      },
-     "expr": "sum(increase(incident_agents_incident_outcomes_total{status=\"resolved\"}[24h]))",
+     "expr": "max(incident_agents_incidents_24h{status=\"resolved\"})",
      "refId": "A"
     }
    ],
@@ -110,20 +114,22 @@
   },
   {
    "type": "stat",
-   "title": "Escalated (24h)",
+   "title": "Escalated",
    "datasource": {
     "type": "prometheus",
     "uid": "prometheus"
    },
    "gridPos": {
-    "w": 4,
+    "w": 3,
     "h": 4,
-    "x": 8,
+    "x": 6,
     "y": 1
    },
    "fieldConfig": {
     "defaults": {
-     "unit": "short"
+     "unit": "short",
+     "decimals": 0,
+     "noValue": "\u2014"
     },
     "overrides": []
    },
@@ -134,7 +140,7 @@
      ]
     },
     "colorMode": "value",
-    "graphMode": "area"
+    "graphMode": "none"
    },
    "targets": [
     {
@@ -142,7 +148,7 @@
       "type": "prometheus",
       "uid": "prometheus"
      },
-     "expr": "sum(increase(incident_agents_incident_outcomes_total{status=\"escalated\"}[24h]))",
+     "expr": "max(incident_agents_incidents_24h{status=\"escalated\"})",
      "refId": "A"
     }
    ],
@@ -150,20 +156,22 @@
   },
   {
    "type": "stat",
-   "title": "Active workflow runs",
+   "title": "Awaiting approval",
    "datasource": {
     "type": "prometheus",
     "uid": "prometheus"
    },
    "gridPos": {
-    "w": 4,
+    "w": 3,
     "h": 4,
-    "x": 12,
+    "x": 9,
     "y": 1
    },
    "fieldConfig": {
     "defaults": {
-     "unit": "short"
+     "unit": "short",
+     "decimals": 0,
+     "noValue": "\u2014"
     },
     "overrides": []
    },
@@ -174,7 +182,49 @@
      ]
     },
     "colorMode": "value",
-    "graphMode": "area"
+    "graphMode": "none"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "max(incident_agents_incidents_24h{status=\"awaiting_approval\"})",
+     "refId": "A"
+    }
+   ],
+   "id": 5
+  },
+  {
+   "type": "stat",
+   "title": "Active runs",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "w": 3,
+    "h": 4,
+    "x": 12,
+    "y": 1
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "decimals": 0,
+     "noValue": "\u2014"
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "colorMode": "value",
+    "graphMode": "none"
    },
    "targets": [
     {
@@ -186,25 +236,26 @@
      "refId": "A"
     }
    ],
-   "id": 5
+   "id": 6
   },
   {
    "type": "stat",
-   "title": "Median time to diagnosis",
+   "title": "Time to diagnosis",
    "datasource": {
     "type": "prometheus",
     "uid": "prometheus"
    },
    "gridPos": {
-    "w": 4,
+    "w": 3,
     "h": 4,
-    "x": 16,
+    "x": 15,
     "y": 1
    },
    "fieldConfig": {
     "defaults": {
      "unit": "s",
-     "decimals": 0
+     "decimals": 1,
+     "noValue": "\u2014"
     },
     "overrides": []
    },
@@ -215,7 +266,7 @@
      ]
     },
     "colorMode": "value",
-    "graphMode": "area"
+    "graphMode": "none"
    },
    "targets": [
     {
@@ -223,100 +274,41 @@
       "type": "prometheus",
       "uid": "prometheus"
      },
-     "expr": "histogram_quantile(0.5, sum by (le) (rate(incident_agents_time_to_diagnosis_seconds_bucket[1h])))",
-     "refId": "A"
-    }
-   ],
-   "id": 6
-  },
-  {
-   "type": "stat",
-   "title": "LLM cost (24h)",
-   "datasource": {
-    "type": "prometheus",
-    "uid": "prometheus"
-   },
-   "gridPos": {
-    "w": 4,
-    "h": 4,
-    "x": 20,
-    "y": 1
-   },
-   "fieldConfig": {
-    "defaults": {
-     "unit": "currencyUSD",
-     "decimals": 4
-    },
-    "overrides": []
-   },
-   "options": {
-    "reduceOptions": {
-     "calcs": [
-      "lastNotNull"
-     ]
-    },
-    "colorMode": "value",
-    "graphMode": "area"
-   },
-   "targets": [
-    {
-     "datasource": {
-      "type": "prometheus",
-      "uid": "prometheus"
-     },
-     "expr": "sum(increase(incident_agents_llm_cost_usd_total[24h]))",
+     "expr": "max(incident_agents_median_time_to_diagnosis_24h_seconds) >= 0",
      "refId": "A"
     }
    ],
    "id": 7
   },
   {
-   "type": "row",
-   "title": "Agents and tools",
-   "collapsed": false,
-   "gridPos": {
-    "w": 24,
-    "h": 1,
-    "x": 0,
-    "y": 5
-   },
-   "panels": [],
-   "id": 8
-  },
-  {
-   "type": "timeseries",
-   "title": "Agent tasks by agent/status",
+   "type": "stat",
+   "title": "Blocked actions",
    "datasource": {
     "type": "prometheus",
     "uid": "prometheus"
    },
    "gridPos": {
-    "w": 12,
-    "h": 8,
-    "x": 0,
-    "y": 6
+    "w": 3,
+    "h": 4,
+    "x": 18,
+    "y": 1
    },
    "fieldConfig": {
     "defaults": {
-     "unit": "ops",
-     "custom": {
-      "lineWidth": 1,
-      "fillOpacity": 40,
-      "stacking": {
-       "mode": "normal"
-      }
-     }
+     "unit": "short",
+     "decimals": 0,
+     "noValue": "\u2014"
     },
     "overrides": []
    },
    "options": {
-    "legend": {
-     "displayMode": "list",
-     "placement": "bottom"
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
     },
-    "tooltip": {
-     "mode": "multi"
-    }
+    "colorMode": "value",
+    "graphMode": "none"
    },
    "targets": [
     {
@@ -324,596 +316,888 @@
       "type": "prometheus",
       "uid": "prometheus"
      },
-     "expr": "sum by (agent, status) (rate(incident_agents_agent_tasks_total[5m]))",
-     "legendFormat": "{{agent}} {{status}}",
+     "expr": "max(incident_agents_policy_blocked_actions_24h)",
+     "refId": "A"
+    }
+   ],
+   "id": 8
+  },
+  {
+   "type": "stat",
+   "title": "Refused requests",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "w": 3,
+    "h": 4,
+    "x": 21,
+    "y": 1
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "decimals": 0,
+     "noValue": "\u2014"
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "colorMode": "value",
+    "graphMode": "none"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "round(sum(increase(incident_agents_api_rejections_total[24h])) or vector(0))",
      "refId": "A"
     }
    ],
    "id": 9
   },
   {
-   "type": "timeseries",
-   "title": "Agent task duration p95",
-   "datasource": {
-    "type": "prometheus",
-    "uid": "prometheus"
-   },
+   "type": "row",
+   "title": "Security: what was refused",
+   "collapsed": true,
+   "id": 10,
    "gridPos": {
-    "w": 12,
-    "h": 8,
-    "x": 12,
-    "y": 6
-   },
-   "fieldConfig": {
-    "defaults": {
-     "unit": "s",
-     "custom": {
-      "lineWidth": 1,
-      "fillOpacity": 10,
-      "stacking": {
-       "mode": "none"
-      }
-     }
-    },
-    "overrides": []
-   },
-   "options": {
-    "legend": {
-     "displayMode": "list",
-     "placement": "bottom"
-    },
-    "tooltip": {
-     "mode": "multi"
-    }
-   },
-   "targets": [
-    {
-     "datasource": {
-      "type": "prometheus",
-      "uid": "prometheus"
-     },
-     "expr": "histogram_quantile(0.95, sum by (agent, le) (rate(incident_agents_agent_task_duration_seconds_bucket[5m])))",
-     "legendFormat": "{{agent}}",
-     "refId": "A"
-    }
-   ],
-   "id": 10
-  },
-  {
-   "type": "timeseries",
-   "title": "Tool call latency p95",
-   "datasource": {
-    "type": "prometheus",
-    "uid": "prometheus"
-   },
-   "gridPos": {
-    "w": 12,
-    "h": 8,
     "x": 0,
-    "y": 14
+    "y": 5,
+    "w": 24,
+    "h": 1
    },
-   "fieldConfig": {
-    "defaults": {
-     "unit": "s",
-     "custom": {
-      "lineWidth": 1,
-      "fillOpacity": 10,
-      "stacking": {
-       "mode": "none"
-      }
-     }
-    },
-    "overrides": []
-   },
-   "options": {
-    "legend": {
-     "displayMode": "list",
-     "placement": "bottom"
-    },
-    "tooltip": {
-     "mode": "multi"
-    }
-   },
-   "targets": [
+   "panels": [
     {
+     "type": "timeseries",
+     "title": "Remediation proposals blocked by policy",
      "datasource": {
       "type": "prometheus",
       "uid": "prometheus"
      },
-     "expr": "histogram_quantile(0.95, sum by (tool, le) (rate(incident_agents_tool_call_duration_seconds_bucket[5m])))",
-     "legendFormat": "{{tool}}",
-     "refId": "A"
+     "gridPos": {
+      "w": 12,
+      "h": 8,
+      "x": 0,
+      "y": 6
+     },
+     "fieldConfig": {
+      "defaults": {
+       "unit": "short",
+       "min": 0,
+       "custom": {
+        "lineWidth": 1,
+        "fillOpacity": 10,
+        "stacking": {
+         "mode": "none"
+        }
+       },
+       "decimals": 0
+      },
+      "overrides": []
+     },
+     "options": {
+      "legend": {
+       "displayMode": "list",
+       "placement": "bottom"
+      },
+      "tooltip": {
+       "mode": "multi"
+      }
+     },
+     "targets": [
+      {
+       "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+       },
+       "expr": "round(sum by (type) (increase(incident_agents_policy_blocks_total[10m])))",
+       "legendFormat": "{{type}}",
+       "refId": "A"
+      }
+     ],
+     "id": 11
+    },
+    {
+     "type": "timeseries",
+     "title": "API requests refused, by reason",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "gridPos": {
+      "w": 12,
+      "h": 8,
+      "x": 12,
+      "y": 6
+     },
+     "fieldConfig": {
+      "defaults": {
+       "unit": "short",
+       "min": 0,
+       "custom": {
+        "lineWidth": 1,
+        "fillOpacity": 10,
+        "stacking": {
+         "mode": "none"
+        }
+       },
+       "decimals": 0
+      },
+      "overrides": []
+     },
+     "options": {
+      "legend": {
+       "displayMode": "list",
+       "placement": "bottom"
+      },
+      "tooltip": {
+       "mode": "multi"
+      }
+     },
+     "targets": [
+      {
+       "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+       },
+       "expr": "round(sum by (reason) (increase(incident_agents_api_rejections_total[10m])))",
+       "legendFormat": "{{reason}}",
+       "refId": "A"
+      }
+     ],
+     "id": 12
     }
-   ],
-   "id": 11
+   ]
   },
   {
-   "type": "timeseries",
-   "title": "Tool calls by status",
-   "datasource": {
-    "type": "prometheus",
-    "uid": "prometheus"
-   },
+   "type": "row",
+   "title": "Agents and tools",
+   "collapsed": true,
+   "id": 13,
    "gridPos": {
-    "w": 12,
-    "h": 8,
-    "x": 12,
-    "y": 14
+    "x": 0,
+    "y": 6,
+    "w": 24,
+    "h": 1
    },
-   "fieldConfig": {
-    "defaults": {
-     "unit": "ops",
-     "custom": {
-      "lineWidth": 1,
-      "fillOpacity": 40,
-      "stacking": {
-       "mode": "normal"
-      }
-     }
-    },
-    "overrides": []
-   },
-   "options": {
-    "legend": {
-     "displayMode": "list",
-     "placement": "bottom"
-    },
-    "tooltip": {
-     "mode": "multi"
-    }
-   },
-   "targets": [
+   "panels": [
     {
+     "type": "timeseries",
+     "title": "Agent tasks by agent/status",
      "datasource": {
       "type": "prometheus",
       "uid": "prometheus"
      },
-     "expr": "sum by (tool, status) (rate(incident_agents_tool_calls_total[5m]))",
-     "legendFormat": "{{tool}} {{status}}",
-     "refId": "A"
+     "gridPos": {
+      "w": 12,
+      "h": 8,
+      "x": 0,
+      "y": 7
+     },
+     "fieldConfig": {
+      "defaults": {
+       "unit": "ops",
+       "min": 0,
+       "custom": {
+        "lineWidth": 1,
+        "fillOpacity": 40,
+        "stacking": {
+         "mode": "normal"
+        }
+       }
+      },
+      "overrides": []
+     },
+     "options": {
+      "legend": {
+       "displayMode": "list",
+       "placement": "bottom"
+      },
+      "tooltip": {
+       "mode": "multi"
+      }
+     },
+     "targets": [
+      {
+       "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+       },
+       "expr": "sum by (agent, status) (rate(incident_agents_agent_tasks_total[5m]))",
+       "legendFormat": "{{agent}} {{status}}",
+       "refId": "A"
+      }
+     ],
+     "id": 14
+    },
+    {
+     "type": "timeseries",
+     "title": "Agent task duration p95",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "gridPos": {
+      "w": 12,
+      "h": 8,
+      "x": 12,
+      "y": 7
+     },
+     "fieldConfig": {
+      "defaults": {
+       "unit": "s",
+       "min": 0,
+       "custom": {
+        "lineWidth": 1,
+        "fillOpacity": 10,
+        "stacking": {
+         "mode": "none"
+        }
+       }
+      },
+      "overrides": []
+     },
+     "options": {
+      "legend": {
+       "displayMode": "list",
+       "placement": "bottom"
+      },
+      "tooltip": {
+       "mode": "multi"
+      }
+     },
+     "targets": [
+      {
+       "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+       },
+       "expr": "histogram_quantile(0.95, sum by (agent, le) (rate(incident_agents_agent_task_duration_seconds_bucket[5m])))",
+       "legendFormat": "{{agent}}",
+       "refId": "A"
+      }
+     ],
+     "id": 15
+    },
+    {
+     "type": "timeseries",
+     "title": "Tool call latency p95",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "gridPos": {
+      "w": 12,
+      "h": 8,
+      "x": 0,
+      "y": 15
+     },
+     "fieldConfig": {
+      "defaults": {
+       "unit": "s",
+       "min": 0,
+       "custom": {
+        "lineWidth": 1,
+        "fillOpacity": 10,
+        "stacking": {
+         "mode": "none"
+        }
+       }
+      },
+      "overrides": []
+     },
+     "options": {
+      "legend": {
+       "displayMode": "list",
+       "placement": "bottom"
+      },
+      "tooltip": {
+       "mode": "multi"
+      }
+     },
+     "targets": [
+      {
+       "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+       },
+       "expr": "histogram_quantile(0.95, sum by (tool, le) (rate(incident_agents_tool_call_duration_seconds_bucket[5m])))",
+       "legendFormat": "{{tool}}",
+       "refId": "A"
+      }
+     ],
+     "id": 16
+    },
+    {
+     "type": "timeseries",
+     "title": "Tool calls by status",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "gridPos": {
+      "w": 12,
+      "h": 8,
+      "x": 12,
+      "y": 15
+     },
+     "fieldConfig": {
+      "defaults": {
+       "unit": "ops",
+       "min": 0,
+       "custom": {
+        "lineWidth": 1,
+        "fillOpacity": 40,
+        "stacking": {
+         "mode": "normal"
+        }
+       }
+      },
+      "overrides": []
+     },
+     "options": {
+      "legend": {
+       "displayMode": "list",
+       "placement": "bottom"
+      },
+      "tooltip": {
+       "mode": "multi"
+      }
+     },
+     "targets": [
+      {
+       "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+       },
+       "expr": "sum by (tool, status) (rate(incident_agents_tool_calls_total[5m]))",
+       "legendFormat": "{{tool}} {{status}}",
+       "refId": "A"
+      }
+     ],
+     "id": 17
     }
-   ],
-   "id": 12
+   ]
   },
   {
    "type": "row",
    "title": "Planner and LLM",
-   "collapsed": false,
+   "collapsed": true,
+   "id": 18,
    "gridPos": {
+    "x": 0,
+    "y": 7,
     "w": 24,
-    "h": 1,
-    "x": 0,
-    "y": 22
+    "h": 1
    },
-   "panels": [],
-   "id": 13
-  },
-  {
-   "type": "timeseries",
-   "title": "Planner decisions",
-   "datasource": {
-    "type": "prometheus",
-    "uid": "prometheus"
-   },
-   "gridPos": {
-    "w": 12,
-    "h": 8,
-    "x": 0,
-    "y": 23
-   },
-   "fieldConfig": {
-    "defaults": {
-     "unit": "short",
-     "custom": {
-      "lineWidth": 1,
-      "fillOpacity": 40,
-      "stacking": {
-       "mode": "normal"
-      }
-     }
-    },
-    "overrides": []
-   },
-   "options": {
-    "legend": {
-     "displayMode": "list",
-     "placement": "bottom"
-    },
-    "tooltip": {
-     "mode": "multi"
-    }
-   },
-   "targets": [
+   "panels": [
     {
+     "type": "timeseries",
+     "title": "Planner decisions",
      "datasource": {
       "type": "prometheus",
       "uid": "prometheus"
      },
-     "expr": "sum by (planner, decision, fallback) (increase(incident_agents_planner_decisions_total[5m]))",
-     "legendFormat": "{{planner}} {{decision}} fallback={{fallback}}",
-     "refId": "A"
-    }
-   ],
-   "id": 14
-  },
-  {
-   "type": "timeseries",
-   "title": "LLM tokens",
-   "datasource": {
-    "type": "prometheus",
-    "uid": "prometheus"
-   },
-   "gridPos": {
-    "w": 12,
-    "h": 8,
-    "x": 12,
-    "y": 23
-   },
-   "fieldConfig": {
-    "defaults": {
-     "unit": "short",
-     "custom": {
-      "lineWidth": 1,
-      "fillOpacity": 10,
-      "stacking": {
-       "mode": "none"
+     "gridPos": {
+      "w": 12,
+      "h": 8,
+      "x": 0,
+      "y": 8
+     },
+     "fieldConfig": {
+      "defaults": {
+       "unit": "short",
+       "min": 0,
+       "custom": {
+        "lineWidth": 1,
+        "fillOpacity": 40,
+        "stacking": {
+         "mode": "normal"
+        }
+       },
+       "decimals": 0
+      },
+      "overrides": []
+     },
+     "options": {
+      "legend": {
+       "displayMode": "list",
+       "placement": "bottom"
+      },
+      "tooltip": {
+       "mode": "multi"
       }
-     }
+     },
+     "targets": [
+      {
+       "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+       },
+       "expr": "round(sum by (planner, decision, fallback) (increase(incident_agents_planner_decisions_total[5m])))",
+       "legendFormat": "{{planner}} {{decision}} fallback={{fallback}}",
+       "refId": "A"
+      }
+     ],
+     "id": 19
     },
-    "overrides": []
-   },
-   "options": {
-    "legend": {
-     "displayMode": "list",
-     "placement": "bottom"
-    },
-    "tooltip": {
-     "mode": "multi"
-    }
-   },
-   "targets": [
     {
+     "type": "timeseries",
+     "title": "LLM tokens",
      "datasource": {
       "type": "prometheus",
       "uid": "prometheus"
      },
-     "expr": "sum by (model, kind) (rate(incident_agents_llm_tokens_total[5m]))",
-     "legendFormat": "{{model}} {{kind}}",
-     "refId": "A"
-    }
-   ],
-   "id": 15
-  },
-  {
-   "type": "timeseries",
-   "title": "LLM latency p95",
-   "datasource": {
-    "type": "prometheus",
-    "uid": "prometheus"
-   },
-   "gridPos": {
-    "w": 12,
-    "h": 8,
-    "x": 0,
-    "y": 31
-   },
-   "fieldConfig": {
-    "defaults": {
-     "unit": "s",
-     "custom": {
-      "lineWidth": 1,
-      "fillOpacity": 10,
-      "stacking": {
-       "mode": "none"
+     "gridPos": {
+      "w": 12,
+      "h": 8,
+      "x": 12,
+      "y": 8
+     },
+     "fieldConfig": {
+      "defaults": {
+       "unit": "short",
+       "min": 0,
+       "custom": {
+        "lineWidth": 1,
+        "fillOpacity": 10,
+        "stacking": {
+         "mode": "none"
+        }
+       }
+      },
+      "overrides": []
+     },
+     "options": {
+      "legend": {
+       "displayMode": "list",
+       "placement": "bottom"
+      },
+      "tooltip": {
+       "mode": "multi"
       }
-     }
+     },
+     "targets": [
+      {
+       "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+       },
+       "expr": "sum by (model, kind) (rate(incident_agents_llm_tokens_total[5m]))",
+       "legendFormat": "{{model}} {{kind}}",
+       "refId": "A"
+      }
+     ],
+     "id": 20
     },
-    "overrides": []
-   },
-   "options": {
-    "legend": {
-     "displayMode": "list",
-     "placement": "bottom"
-    },
-    "tooltip": {
-     "mode": "multi"
-    }
-   },
-   "targets": [
     {
+     "type": "timeseries",
+     "title": "LLM latency p95",
      "datasource": {
       "type": "prometheus",
       "uid": "prometheus"
      },
-     "expr": "histogram_quantile(0.95, sum by (purpose, le) (rate(incident_agents_llm_latency_seconds_bucket[5m])))",
-     "legendFormat": "{{purpose}}",
-     "refId": "A"
-    }
-   ],
-   "id": 16
-  },
-  {
-   "type": "timeseries",
-   "title": "LLM calls by status",
-   "datasource": {
-    "type": "prometheus",
-    "uid": "prometheus"
-   },
-   "gridPos": {
-    "w": 12,
-    "h": 8,
-    "x": 12,
-    "y": 31
-   },
-   "fieldConfig": {
-    "defaults": {
-     "unit": "ops",
-     "custom": {
-      "lineWidth": 1,
-      "fillOpacity": 10,
-      "stacking": {
-       "mode": "none"
+     "gridPos": {
+      "w": 12,
+      "h": 8,
+      "x": 0,
+      "y": 16
+     },
+     "fieldConfig": {
+      "defaults": {
+       "unit": "s",
+       "min": 0,
+       "custom": {
+        "lineWidth": 1,
+        "fillOpacity": 10,
+        "stacking": {
+         "mode": "none"
+        }
+       }
+      },
+      "overrides": []
+     },
+     "options": {
+      "legend": {
+       "displayMode": "list",
+       "placement": "bottom"
+      },
+      "tooltip": {
+       "mode": "multi"
       }
-     }
+     },
+     "targets": [
+      {
+       "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+       },
+       "expr": "histogram_quantile(0.95, sum by (purpose, le) (rate(incident_agents_llm_latency_seconds_bucket[5m])))",
+       "legendFormat": "{{purpose}}",
+       "refId": "A"
+      }
+     ],
+     "id": 21
     },
-    "overrides": []
-   },
-   "options": {
-    "legend": {
-     "displayMode": "list",
-     "placement": "bottom"
-    },
-    "tooltip": {
-     "mode": "multi"
-    }
-   },
-   "targets": [
     {
+     "type": "timeseries",
+     "title": "LLM calls by status",
      "datasource": {
       "type": "prometheus",
       "uid": "prometheus"
      },
-     "expr": "sum by (purpose, status) (rate(incident_agents_llm_calls_total[5m]))",
-     "legendFormat": "{{purpose}} {{status}}",
-     "refId": "A"
+     "gridPos": {
+      "w": 12,
+      "h": 8,
+      "x": 12,
+      "y": 16
+     },
+     "fieldConfig": {
+      "defaults": {
+       "unit": "ops",
+       "min": 0,
+       "custom": {
+        "lineWidth": 1,
+        "fillOpacity": 10,
+        "stacking": {
+         "mode": "none"
+        }
+       }
+      },
+      "overrides": []
+     },
+     "options": {
+      "legend": {
+       "displayMode": "list",
+       "placement": "bottom"
+      },
+      "tooltip": {
+       "mode": "multi"
+      }
+     },
+     "targets": [
+      {
+       "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+       },
+       "expr": "sum by (purpose, status) (rate(incident_agents_llm_calls_total[5m]))",
+       "legendFormat": "{{purpose}} {{status}}",
+       "refId": "A"
+      }
+     ],
+     "id": 22
+    },
+    {
+     "type": "stat",
+     "title": "LLM cost (24h)",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "gridPos": {
+      "w": 6,
+      "h": 4,
+      "x": 0,
+      "y": 24
+     },
+     "fieldConfig": {
+      "defaults": {
+       "unit": "currencyUSD",
+       "decimals": 2,
+       "noValue": "\u2014"
+      },
+      "overrides": []
+     },
+     "options": {
+      "reduceOptions": {
+       "calcs": [
+        "lastNotNull"
+       ]
+      },
+      "colorMode": "value",
+      "graphMode": "none"
+     },
+     "targets": [
+      {
+       "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+       },
+       "expr": "sum(increase(incident_agents_llm_cost_usd_total[24h])) or vector(0)",
+       "refId": "A"
+      }
+     ],
+     "id": 23
     }
-   ],
-   "id": 17
+   ]
   },
   {
    "type": "row",
    "title": "Durability and remediation",
-   "collapsed": false,
+   "collapsed": true,
+   "id": 24,
    "gridPos": {
+    "x": 0,
+    "y": 8,
     "w": 24,
-    "h": 1,
-    "x": 0,
-    "y": 39
+    "h": 1
    },
-   "panels": [],
-   "id": 18
-  },
-  {
-   "type": "timeseries",
-   "title": "Workflow claims (resumed = recovered after crash/lease expiry)",
-   "datasource": {
-    "type": "prometheus",
-    "uid": "prometheus"
-   },
-   "gridPos": {
-    "w": 12,
-    "h": 8,
-    "x": 0,
-    "y": 40
-   },
-   "fieldConfig": {
-    "defaults": {
-     "unit": "short",
-     "custom": {
-      "lineWidth": 1,
-      "fillOpacity": 10,
-      "stacking": {
-       "mode": "none"
-      }
-     }
-    },
-    "overrides": []
-   },
-   "options": {
-    "legend": {
-     "displayMode": "list",
-     "placement": "bottom"
-    },
-    "tooltip": {
-     "mode": "multi"
-    }
-   },
-   "targets": [
+   "panels": [
     {
+     "type": "timeseries",
+     "title": "Workflow claims (resumed = recovered after crash/lease expiry)",
      "datasource": {
       "type": "prometheus",
       "uid": "prometheus"
      },
-     "expr": "sum by (resumed) (increase(incident_agents_workflow_claims_total[5m]))",
-     "legendFormat": "resumed={{resumed}}",
-     "refId": "A"
-    }
-   ],
-   "id": 19
-  },
-  {
-   "type": "timeseries",
-   "title": "Task retries",
-   "datasource": {
-    "type": "prometheus",
-    "uid": "prometheus"
-   },
-   "gridPos": {
-    "w": 12,
-    "h": 8,
-    "x": 12,
-    "y": 40
-   },
-   "fieldConfig": {
-    "defaults": {
-     "unit": "short",
-     "custom": {
-      "lineWidth": 1,
-      "fillOpacity": 10,
-      "stacking": {
-       "mode": "none"
+     "gridPos": {
+      "w": 12,
+      "h": 8,
+      "x": 0,
+      "y": 9
+     },
+     "fieldConfig": {
+      "defaults": {
+       "unit": "short",
+       "min": 0,
+       "custom": {
+        "lineWidth": 1,
+        "fillOpacity": 10,
+        "stacking": {
+         "mode": "none"
+        }
+       },
+       "decimals": 0
+      },
+      "overrides": []
+     },
+     "options": {
+      "legend": {
+       "displayMode": "list",
+       "placement": "bottom"
+      },
+      "tooltip": {
+       "mode": "multi"
       }
-     }
+     },
+     "targets": [
+      {
+       "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+       },
+       "expr": "round(sum by (resumed) (increase(incident_agents_workflow_claims_total[5m])))",
+       "legendFormat": "resumed={{resumed}}",
+       "refId": "A"
+      }
+     ],
+     "id": 25
     },
-    "overrides": []
-   },
-   "options": {
-    "legend": {
-     "displayMode": "list",
-     "placement": "bottom"
-    },
-    "tooltip": {
-     "mode": "multi"
-    }
-   },
-   "targets": [
     {
+     "type": "timeseries",
+     "title": "Task retries",
      "datasource": {
       "type": "prometheus",
       "uid": "prometheus"
      },
-     "expr": "sum by (agent) (increase(incident_agents_task_retries_total[5m]))",
-     "legendFormat": "{{agent}}",
-     "refId": "A"
-    }
-   ],
-   "id": 20
-  },
-  {
-   "type": "timeseries",
-   "title": "Approvals",
-   "datasource": {
-    "type": "prometheus",
-    "uid": "prometheus"
-   },
-   "gridPos": {
-    "w": 12,
-    "h": 8,
-    "x": 0,
-    "y": 48
-   },
-   "fieldConfig": {
-    "defaults": {
-     "unit": "short",
-     "custom": {
-      "lineWidth": 1,
-      "fillOpacity": 10,
-      "stacking": {
-       "mode": "none"
+     "gridPos": {
+      "w": 12,
+      "h": 8,
+      "x": 12,
+      "y": 9
+     },
+     "fieldConfig": {
+      "defaults": {
+       "unit": "short",
+       "min": 0,
+       "custom": {
+        "lineWidth": 1,
+        "fillOpacity": 10,
+        "stacking": {
+         "mode": "none"
+        }
+       },
+       "decimals": 0
+      },
+      "overrides": []
+     },
+     "options": {
+      "legend": {
+       "displayMode": "list",
+       "placement": "bottom"
+      },
+      "tooltip": {
+       "mode": "multi"
       }
-     }
+     },
+     "targets": [
+      {
+       "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+       },
+       "expr": "round(sum by (agent) (increase(incident_agents_task_retries_total[5m])))",
+       "legendFormat": "{{agent}}",
+       "refId": "A"
+      }
+     ],
+     "id": 26
     },
-    "overrides": []
-   },
-   "options": {
-    "legend": {
-     "displayMode": "list",
-     "placement": "bottom"
-    },
-    "tooltip": {
-     "mode": "multi"
-    }
-   },
-   "targets": [
     {
+     "type": "timeseries",
+     "title": "Approvals",
      "datasource": {
       "type": "prometheus",
       "uid": "prometheus"
      },
-     "expr": "sum by (decision, auto) (increase(incident_agents_approvals_total[10m]))",
-     "legendFormat": "{{decision}} auto={{auto}}",
-     "refId": "A"
-    }
-   ],
-   "id": 21
-  },
-  {
-   "type": "timeseries",
-   "title": "Remediation actions",
-   "datasource": {
-    "type": "prometheus",
-    "uid": "prometheus"
-   },
-   "gridPos": {
-    "w": 12,
-    "h": 8,
-    "x": 12,
-    "y": 48
-   },
-   "fieldConfig": {
-    "defaults": {
-     "unit": "short",
-     "custom": {
-      "lineWidth": 1,
-      "fillOpacity": 10,
-      "stacking": {
-       "mode": "none"
+     "gridPos": {
+      "w": 12,
+      "h": 8,
+      "x": 0,
+      "y": 17
+     },
+     "fieldConfig": {
+      "defaults": {
+       "unit": "short",
+       "min": 0,
+       "custom": {
+        "lineWidth": 1,
+        "fillOpacity": 10,
+        "stacking": {
+         "mode": "none"
+        }
+       },
+       "decimals": 0
+      },
+      "overrides": []
+     },
+     "options": {
+      "legend": {
+       "displayMode": "list",
+       "placement": "bottom"
+      },
+      "tooltip": {
+       "mode": "multi"
       }
-     }
+     },
+     "targets": [
+      {
+       "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+       },
+       "expr": "round(sum by (decision, auto) (increase(incident_agents_approvals_total[10m])))",
+       "legendFormat": "{{decision}} auto={{auto}}",
+       "refId": "A"
+      }
+     ],
+     "id": 27
     },
-    "overrides": []
-   },
-   "options": {
-    "legend": {
-     "displayMode": "list",
-     "placement": "bottom"
-    },
-    "tooltip": {
-     "mode": "multi"
-    }
-   },
-   "targets": [
     {
+     "type": "timeseries",
+     "title": "Remediation actions",
      "datasource": {
       "type": "prometheus",
       "uid": "prometheus"
      },
-     "expr": "sum by (type, status) (increase(incident_agents_actions_total[10m]))",
-     "legendFormat": "{{type}} {{status}}",
-     "refId": "A"
+     "gridPos": {
+      "w": 12,
+      "h": 8,
+      "x": 12,
+      "y": 17
+     },
+     "fieldConfig": {
+      "defaults": {
+       "unit": "short",
+       "min": 0,
+       "custom": {
+        "lineWidth": 1,
+        "fillOpacity": 10,
+        "stacking": {
+         "mode": "none"
+        }
+       },
+       "decimals": 0
+      },
+      "overrides": []
+     },
+     "options": {
+      "legend": {
+       "displayMode": "list",
+       "placement": "bottom"
+      },
+      "tooltip": {
+       "mode": "multi"
+      }
+     },
+     "targets": [
+      {
+       "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+       },
+       "expr": "round(sum by (type, status) (increase(incident_agents_actions_total[10m])))",
+       "legendFormat": "{{type}} {{status}}",
+       "refId": "A"
+      }
+     ],
+     "id": 28
     }
-   ],
-   "id": 22
+   ]
   },
   {
-   "type": "logs",
+   "type": "row",
    "title": "Control plane logs",
-   "datasource": {
-    "type": "loki",
-    "uid": "loki"
-   },
+   "collapsed": true,
+   "id": 29,
    "gridPos": {
-    "w": 24,
-    "h": 10,
     "x": 0,
-    "y": 56
+    "y": 9,
+    "w": 24,
+    "h": 1
    },
-   "options": {
-    "showTime": true,
-    "wrapLogMessage": true,
-    "sortOrder": "Descending"
-   },
-   "targets": [
+   "panels": [
     {
+     "type": "logs",
+     "title": "Control plane logs",
      "datasource": {
       "type": "loki",
       "uid": "loki"
      },
-     "expr": "{env=\"incident-agents\"}",
-     "refId": "A"
+     "gridPos": {
+      "w": 24,
+      "h": 10,
+      "x": 0,
+      "y": 10
+     },
+     "options": {
+      "showTime": true,
+      "wrapLogMessage": true,
+      "sortOrder": "Descending"
+     },
+     "targets": [
+      {
+       "datasource": {
+        "type": "loki",
+        "uid": "loki"
+       },
+       "expr": "{env=\"incident-agents\"}",
+       "refId": "A"
+      }
+     ],
+     "id": 30
     }
-   ],
-   "id": 23
+   ]
   }
  ]
 }

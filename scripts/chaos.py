@@ -124,10 +124,10 @@ def main() -> int:
     t0 = datetime.now(UTC)
     log(f"inject {args.scenario}")
     LAB.post(f"/v1/faults/{args.scenario}").raise_for_status()
-    incident_id = wait(lambda: incident_after(t0), 360, 2, "the incident")
+    incident_id = wait(lambda: incident_after(t0), 360, 0.1, "the incident")  # triage takes about a second: poll fast enough to catch it
     log(f"incident {incident_id} opened")
 
-    wait(lambda: any(t["status"] in ("queued", "running") for t in get(incident_id)["tasks"].values()), 60, 0.5, "tasks in flight")
+    wait(lambda: any(t["status"] in ("queued", "running") for t in get(incident_id)["tasks"].values()), 60, 0.05, "tasks in flight")
     log("SIGKILL orchestrator + worker-1 with tasks in flight")
     docker("kill", "incident-agents-orchestrator")
     docker("kill", "incident-agents-incident-agents-worker-1")
@@ -144,7 +144,7 @@ def main() -> int:
         log(f"approved {action_id}; SIGKILL executor")
         time.sleep(0.3)
         docker("kill", "incident-agents-executor")
-        time.sleep(LEASE_WAIT_S + 90)  # execution lease is 120 s
+        time.sleep(LEASE_WAIT_S + 90)  # the restarted executor takes the action over when its 300 s lease expires
         log("restart executor")
         docker("start", "incident-agents-executor")
     state = wait(lambda: (s := get(incident_id))["status"] in TERMINAL and s, 900, 3, "the incident to finish")

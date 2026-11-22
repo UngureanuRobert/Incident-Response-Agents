@@ -97,7 +97,7 @@ resource "random_password" "postgres" {
   special = false
 }
 
-resource "azurerm_postgresql_flexible_server" "incident-agents" {
+resource "azurerm_postgresql_flexible_server" "incident_agents" {
   name                          = "psql-${local.name}-${random_string.suffix.result}"
   location                      = azurerm_resource_group.main.location
   resource_group_name           = azurerm_resource_group.main.name
@@ -115,8 +115,8 @@ resource "azurerm_postgresql_flexible_server" "incident-agents" {
   depends_on                    = [azurerm_private_dns_zone_virtual_network_link.postgres]
 }
 
-resource "azurerm_postgresql_flexible_server_database" "incident-agents" {
-  name      = "incident-agents"
+resource "azurerm_postgresql_flexible_server_database" "incident_agents" {
+  name      = "incident_agents"
   server_id = azurerm_postgresql_flexible_server.incident_agents.id
   charset   = "UTF8"
   collation = "en_US.utf8"

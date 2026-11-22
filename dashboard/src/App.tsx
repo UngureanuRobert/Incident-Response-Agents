@@ -34,13 +34,13 @@ export function App() {
   return (
     <>
       <header className="topbar">
-        <div className="brand"><span className="dot" /> Incident Response Agents <span className="muted small">Autonomous Incident Response Agents</span></div>
+        <div className="brand"><span className="dot" /> Incident Response Agents <span className="muted small">autonomous investigation and remediation</span></div>
         <nav className="nav">{link("incidents", "Incidents")}{link("lab", "Lab")}{link("benchmarks", "Benchmarks")}</nav>
         <div className="spacer" />
         {who && (
           <div className="row small muted">
             <span className="badge accent">planner: {who.planner}</span>
-            <span className="badge">LLM: {who.llm_provider}</span>
+            <span className="badge">LLM: {who.planner === "heuristic" ? "off" : "on"}</span>
             <span className="badge">{who.identity.role}</span>
           </div>
         )}

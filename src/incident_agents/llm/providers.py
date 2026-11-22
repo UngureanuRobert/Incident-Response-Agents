@@ -1,7 +1,7 @@
 """LLM providers behind one small interface.
 
-* anthropic      - official Anthropic SDK (default; Claude models, structured outputs, prompt caching,
-                   server-side refusal fallbacks on models that support them)
+* hosted         - hosted LLM API (structured outputs, prompt caching, server-side refusal fallbacks on models that
+                   support them)
 * openai_compat  - OpenAI-compatible chat completions (OpenAI, local Ollama, vLLM)
 * azure_openai   - Azure OpenAI deployments
 * fake           - scripted responses for tests
@@ -84,9 +84,9 @@ class LLMProvider(Protocol):
     def tool_results(self, results: list[tuple[str, str, bool]]) -> list[dict[str, Any]]: ...
 
 
-# ============================================================================ Anthropic
+# ============================================================================ hosted API
 class AnthropicProvider:
-    name = "anthropic"
+    name = "hosted"
 
     def __init__(self, api_key: str | None = None, timeout: float = 120.0, fallbacks: bool = True) -> None:
         import anthropic
@@ -128,9 +128,9 @@ class AnthropicProvider:
             else:
                 response = await self.client.messages.create(**kwargs)
         except self.anthropic.APIStatusError as exc:
-            raise LLMError(f"anthropic API error {exc.status_code}: {str(exc)[:300]}") from exc
+            raise LLMError(f"hosted LLM API error {exc.status_code}: {str(exc)[:300]}") from exc
         except self.anthropic.APIConnectionError as exc:
-            raise LLMError(f"anthropic connection error: {exc}") from exc
+            raise LLMError(f"hosted LLM connection error: {exc}") from exc
         latency = int((time.perf_counter() - started) * 1000)
         if response.stop_reason == "refusal":
             raise LLMRefusal(f"model declined ({getattr(response, 'stop_details', None)})")
@@ -246,12 +246,12 @@ class FakeProvider:
 
 
 def build_provider(settings) -> LLMProvider:
-    if settings.llm_provider == "anthropic":
+    if settings.llm_provider in ("hosted", "anthropic"):
         import os
 
-        if not (settings.anthropic_api_key or os.getenv("ANTHROPIC_AUTH_TOKEN") or os.getenv("ANTHROPIC_PROFILE")):
-            raise LLMError("no Anthropic credentials configured (set ANTHROPIC_API_KEY)")
-        return AnthropicProvider(settings.anthropic_api_key or None, settings.llm_timeout_seconds, settings.llm_fallbacks)
+        if not (settings.llm_api_key or os.getenv("ANTHROPIC_AUTH_TOKEN") or os.getenv("ANTHROPIC_PROFILE")):
+            raise LLMError("no hosted LLM credentials configured (set LLM_API_KEY)")
+        return AnthropicProvider(settings.llm_api_key or None, settings.llm_timeout_seconds, settings.llm_fallbacks)
     if settings.llm_provider == "openai_compat":
         return OpenAICompatProvider(settings.openai_base_url, settings.openai_api_key, settings.llm_timeout_seconds,
                                     reasoning_effort=settings.openai_reasoning_effort)

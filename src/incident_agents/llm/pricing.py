@@ -1,4 +1,4 @@
-"""USD per million tokens (Anthropic first-party list prices, Nov 2026). Unknown/local models cost 0."""
+"""USD per million tokens (hosted provider list prices, Nov 2026). Unknown/local models cost 0."""
 
 from __future__ import annotations
 

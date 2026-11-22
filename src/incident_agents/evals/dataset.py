@@ -240,7 +240,7 @@ class _Traces:
 
 
 def _made_by_own_executor(actor: str | None, details: dict | None) -> bool:
-    """A change made by Incident Response Agents' executor (or recorded with an "Incident Response Agents ..." cause)."""
+    """A change made by this system's executor (or recorded with its remediation cause)."""
     cause = str((details or {}).get("change_cause") or "")
     return str(actor or "").startswith("incident-agents-executor") or cause.startswith("Incident Response Agents ")
 
@@ -257,7 +257,7 @@ class _Lab:
 
     def _visible(self, at: float, actor: str | None, details: dict | None) -> bool:
         """The live run's remediation of this incident stays invisible: the replay plans and simulates its own, and must
-        not see the rollback the live run already made. Incident Response Agents' remediations of earlier cases are ordinary history: a bad
+        not see the rollback the live run already made. Its remediations of earlier cases are ordinary history: a bad
         release it rolled back before this incident is a superseded change, not one still running."""
         return at < self.incident_at or not _made_by_own_executor(actor, details)
 

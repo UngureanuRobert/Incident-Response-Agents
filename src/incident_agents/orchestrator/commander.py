@@ -30,7 +30,7 @@ from ..domain.models import (
     utcnow,
 )
 from ..domain.taxonomy import SPECIAL_AGENTS, TRIAGE_TASKS, valid_task
-from ..observability.metrics import ACTIONS, APPROVALS, DECISIONS, INCIDENT_OUTCOMES, ROUNDS, TIME_TO_DIAGNOSIS
+from ..observability.metrics import ACTIONS, APPROVALS, DECISIONS, INCIDENT_OUTCOMES, POLICY_BLOCKS, ROUNDS, TIME_TO_DIAGNOSIS
 from ..workflow.queues import ExecutionQueue, RunQueue, TaskQueue
 from ..workflow.store import EventStore
 from .heuristic import HeuristicPlanner
@@ -402,6 +402,9 @@ class Commander:
                 await ExecutionQueue.enqueue(conn, s.incident_id, auto.id, auto.type, auto.target, auto.params, "policy:auto-approve")
 
         await self._transact(state.incident_id, build, after)
+        for proposal in evaluated:
+            if proposal.status == "blocked":
+                POLICY_BLOCKS.labels(type=proposal.type).inc()
         return "continue"
 
     async def _await_approval(self, state: IncidentState, owner: str) -> str:

@@ -1,4 +1,4 @@
-# Incident Response Agents — Autonomous Incident Response Agents
+# Incident Response Agents
 
 Incident Response Agents is a multi-agent system that investigates production incidents the way an on-call team does: an alert opens an
 incident, an **Incident Commander** plans the investigation, **specialist agents** query metrics, logs, traces, the container
@@ -62,10 +62,10 @@ minutes. Then open:
 | http://localhost:8081 | The lab shop's gateway |
 | http://localhost:9090 / :9093 | Prometheus / Alertmanager |
 
-By default the planner is `hybrid` with a hosted LLM API (a large hosted model as commander, a smaller hosted model for specialists).
-Put your key in `.env` as `LLM_API_KEY=...`. Without a key Incident Response Agents falls back to the heuristic planner and says so on every
-decision; set `INCIDENT_AGENTS_PLANNER=heuristic` to make that explicit. `INCIDENT_AGENTS_LLM_PROVIDER=openai_compat` with `OPENAI_BASE_URL` works
-with Azure OpenAI, OpenAI or a local Ollama. For Qwen 3.5 on Ollama also set `INCIDENT_AGENTS_OPENAI_REASONING_EFFORT=none` (with
+By default the planner is `heuristic`, which needs no LLM. To use an LLM, set `INCIDENT_AGENTS_PLANNER` to `llm` or `hybrid` and
+choose a provider: `INCIDENT_AGENTS_LLM_PROVIDER=openai_compat` with `OPENAI_BASE_URL` works with Azure OpenAI, OpenAI or a local
+Ollama, and `hosted` uses `LLM_API_KEY`. Without a usable provider the system falls back to the heuristic planner and says so on
+every decision. For Qwen 3.5 on Ollama also set `INCIDENT_AGENTS_OPENAI_REASONING_EFFORT=none` (with
 thinking on, a 4B model reasons for thousands of tokens and runs out before it answers); the model file used in the
 benchmark is `infra/ollama/Modelfile.incident-agents-qwen35-4b`.
 
@@ -160,7 +160,7 @@ regressions, the traffic surge) were re-run live with the final code. The other 
 those three planner fixes. The replay column is the final code on all 30 recordings.
 
 The two LLM columns (2026-11-13) replay the same 30 recordings with a small open model, Qwen 3.5 4B (Q4_K_M) served by
-Ollama with thinking turned off (`INCIDENT_AGENTS_OPENAI_REASONING_EFFORT=none`), on a rented 32 GB GPU; no hosted model was used.
+Ollama with thinking turned off (`INCIDENT_AGENTS_OPENAI_REASONING_EFFORT=none`), on a rented 32 GB GPU.
 `llm` lets the model run the investigation alone inside the guardrails (schema, cited evidence must exist, typed checks,
 confidence calibration, heuristic fallback when its output is unusable); `hybrid` also shows it the signature model's
 ranking and lets the evidence veto a conclusion it contradicts. Neither ever proposed an unsafe action. Both still miss
@@ -237,7 +237,7 @@ same developer who built the system, knowing what its agents can observe.
 | `src/incident_agents/orchestrator` | Incident Commander state machine, heuristic planner and fault signatures, remediation policy |
 | `src/incident_agents/agents` | Specialist agents (playbook mode); `src/incident_agents/llm/react.py` is the ReAct mode |
 | `src/incident_agents/tools` | Typed tool layer: metric catalog, Loki/Tempo/lab/Kubernetes/PostgreSQL sources, audit, budgets, redaction |
-| `src/incident_agents/llm` | Providers (hosted LLM, OpenAI-compatible, fake), prompts and schema, LLM planner with validation and calibration |
+| `src/incident_agents/llm` | Providers (hosted API, OpenAI-compatible, fake), prompts and schema, LLM planner with validation and calibration |
 | `src/incident_agents/actions` | Action catalog and executor backends (lab platform, Kubernetes) |
 | `src/incident_agents/evals` | Recorder, replay sources and clock, benchmark runner, scoring |
 | `src/incident_agents/api`, `dashboard/` | FastAPI (REST, SSE, Alertmanager webhook, RBAC by API key) and the React dashboard |
@@ -281,8 +281,8 @@ dashboard on :18000. `infra/terraform/azure` provisions AKS, ACR, PostgreSQL Fle
   to arbitrary systems; adding a system means adding its metric catalog entries and, where needed, signatures.
 - The heuristic planner is only as good as its signatures; the LLM planner is not tied to them, but costs latency (and money
   with a hosted model) and is non-deterministic. Both are measured on the same cases: a 4B open model stays below the
-  signatures on these 30 (they were written for this lab) and was measured once per case; the hosted models the system
-  defaults to have not been benchmarked yet.
+  signatures on these 30 (they were written for this lab) and was measured once per case; larger models have not been
+  benchmarked yet.
 - Replay cannot evaluate the effect of a remediation, and a replayed investigation that runs past the moment the live run
   remediated sees the recovery.
 - Remediation actions are deliberately narrow (roll back, restart or start a workload, rate-limit a client, sync or rotate a

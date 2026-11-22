@@ -12,7 +12,7 @@ from prometheus_client import start_http_server
 
 from .config import get_settings
 
-app = typer.Typer(help="Incident Response Agents - Autonomous Incident Response Agents", no_args_is_help=True)
+app = typer.Typer(help="Incident Response Agents: autonomous multi-agent incident investigation and remediation", no_args_is_help=True)
 
 
 def arun(coro):

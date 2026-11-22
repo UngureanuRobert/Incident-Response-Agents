@@ -5,7 +5,7 @@
 ## Decision
 The Commander calls `Planner.decide(state) -> Decision`. Three implementations:
 - **heuristic** — fault-signature scoring plus information-gain check selection; deterministic, no LLM;
-- **llm** — a hosted LLM (default a large hosted model) returns schema-constrained JSON; code validates evidence citations and the typed
+- **llm** — a model behind the provider layer (ADR-008), hosted or local, returns schema-constrained JSON; code validates evidence citations and the typed
   action space, and calibrates confidence (single-source and contradicted hypotheses are capped);
 - **hybrid** — the LLM also sees the heuristic ranking as a labelled "second opinion", and the evidence can veto its
   conclusion: when the signature model weighs the evidence against the concluded hypothesis (cited by the model or not),

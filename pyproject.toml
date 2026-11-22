@@ -1,7 +1,7 @@
 [project]
 name = "incident-agents"
 version = "1.0.0"
-description = "Incident Response Agents - Autonomous Incident Response Agents: multi-agent incident investigation with durable orchestration, evidence-grounded reasoning and approval-gated remediation"
+description = "Autonomous multi-agent incident investigation with durable orchestration, evidence-grounded reasoning and approval-gated remediation"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [

@@ -1,5 +1,5 @@
 subscription_id            = "00000000-0000-0000-0000-000000000000"
-prefix                     = "incident-agents"
+prefix                     = "inc-agents"
 environment                = "demo"
 location                   = "westeurope"
 aks_admin_group_object_ids = ["00000000-0000-0000-0000-000000000000"]

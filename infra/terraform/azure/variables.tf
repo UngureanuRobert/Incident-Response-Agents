@@ -6,7 +6,7 @@ variable "subscription_id" {
 variable "prefix" {
   description = "Short name prefix for all resources"
   type        = string
-  default     = "incident-agents"
+  default     = "inc-agents"
 }
 
 variable "environment" {

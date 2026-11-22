@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import hmac
 import logging
 from contextlib import asynccontextmanager
@@ -20,7 +21,8 @@ from ..db import dumps
 from ..domain.events import ev
 from ..domain.models import IncidentStatus
 from ..ingest import create_incident, ingest_alertmanager
-from ..observability.metrics import APPROVALS
+from ..observability.metrics import API_REJECTIONS, APPROVALS
+from ..observability.store_metrics import refresh_store_metrics
 from ..reporting import render_postmortem
 from ..services.context import AppContext, build_context
 from ..workflow.queues import RunQueue, TaskQueue
@@ -57,12 +59,15 @@ def require(role: str):
                     identity = Identity(name=f"{name}-key", role=name)
                     break
             if identity is None:
+                API_REJECTIONS.labels(reason="invalid_key").inc()
                 raise HTTPException(status_code=401, detail="invalid API key")
         elif settings.anonymous_role in ROLES:
             identity = Identity(name=f"anonymous-{settings.anonymous_role}", role=settings.anonymous_role)
         else:
+            API_REJECTIONS.labels(reason="missing_key").inc()
             raise HTTPException(status_code=401, detail="API key required (X-API-Key)")
         if ROLES[identity.role] < ROLES[role]:
+            API_REJECTIONS.labels(reason="forbidden_role").inc()
             raise HTTPException(status_code=403, detail=f"{role} role required")
         return identity
     return dependency
@@ -105,6 +110,10 @@ async def readyz() -> dict:
 
 @app.get("/metrics")
 async def metrics() -> Response:
+    try:
+        await asyncio.wait_for(refresh_store_metrics(ctx().pool), timeout=2.0)
+    except Exception as exc:  # noqa: BLE001 - a slow database must not take the metrics endpoint down
+        log.warning("store metrics not refreshed: %s", exc)
     return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
 
 
@@ -240,6 +249,7 @@ async def cancel(incident_id: str, body: DecisionIn, identity: Identity = Depend
 async def alertmanager(request: Request, authorization: str | None = Header(default=None)) -> dict:
     token = ctx().settings.webhook_token
     if not token or not secret_matches(authorization, f"Bearer {token}"):
+        API_REJECTIONS.labels(reason="invalid_webhook_token").inc()
         raise HTTPException(status_code=401, detail="invalid webhook token")
     return {"results": await ingest_alertmanager(ctx(), await request.json())}
 

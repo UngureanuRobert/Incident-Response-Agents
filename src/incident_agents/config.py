@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from functools import lru_cache
 
-from pydantic import Field
+from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -55,7 +55,7 @@ class Settings(BaseSettings):
     verification_window_seconds: int = 150
 
     # LLM
-    llm_provider: str = "anthropic"  # anthropic | openai_compat | fake | none
+    llm_provider: str = "hosted"  # hosted | openai_compat | fake | none
     commander_model: str = "claude-opus-5-5"
     specialist_model: str = "claude-sonnet-5-5"
     commander_effort: str = "medium"
@@ -63,7 +63,7 @@ class Settings(BaseSettings):
     # Replay pacing for slow local models (Ollama on a laptop GPU): a longer per-case limit, one case at a time
     replay_case_timeout_seconds: float = 240.0
     replay_concurrency: int = 3
-    llm_fallbacks: bool = True  # Anthropic server-side refusal fallbacks (beta) on models that support them
+    llm_fallbacks: bool = True  # server-side refusal fallbacks on hosted models that support them
     llm_max_attempts: int = 3
     react_max_steps: int = 6
     azure_openai_endpoint: str = ""
@@ -71,7 +71,7 @@ class Settings(BaseSettings):
     openai_reasoning_effort: str = ""  # openai_compat only, sent when set; "none" turns thinking off on Ollama (Qwen 3.5)
     openai_base_url: str = Field(default="", validation_alias="OPENAI_BASE_URL")
     openai_api_key: str = Field(default="", validation_alias="OPENAI_API_KEY")
-    anthropic_api_key: str = Field(default="", validation_alias="ANTHROPIC_API_KEY")
+    llm_api_key: str = Field(default="", validation_alias=AliasChoices("LLM_API_KEY", "ANTHROPIC_API_KEY"))
 
     # API
     webhook_token: str = ""

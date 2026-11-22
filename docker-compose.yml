@@ -1,5 +1,5 @@
-# Incident Response Agents — Autonomous Incident Response Agents
-# Local stack: investigated lab environment + observability + Incident Response Agents control plane.
+# Incident Response Agents
+# Local stack: investigated lab environment + observability + control plane.
 #   python scripts/init_env.py && docker compose up -d --build
 name: incident-agents
 
@@ -24,9 +24,9 @@ x-incident-agents-env: &incident-agents-env
   INCIDENT_AGENTS_LOKI_URL: http://loki:3100
   INCIDENT_AGENTS_TEMPO_URL: http://tempo:3200
   INCIDENT_AGENTS_LAB_URL: http://lab-platform:8090
-  INCIDENT_AGENTS_PLANNER: ${INCIDENT_AGENTS_PLANNER:-hybrid}
+  INCIDENT_AGENTS_PLANNER: ${INCIDENT_AGENTS_PLANNER:-heuristic}
   INCIDENT_AGENTS_SPECIALIST_MODE: ${INCIDENT_AGENTS_SPECIALIST_MODE:-playbook}
-  INCIDENT_AGENTS_LLM_PROVIDER: ${INCIDENT_AGENTS_LLM_PROVIDER:-hosted}
+  INCIDENT_AGENTS_LLM_PROVIDER: ${INCIDENT_AGENTS_LLM_PROVIDER:-none}
   INCIDENT_AGENTS_COMMANDER_MODEL: ${INCIDENT_AGENTS_COMMANDER_MODEL:-incident-agents-qwen35-4b}
   INCIDENT_AGENTS_SPECIALIST_MODEL: ${INCIDENT_AGENTS_SPECIALIST_MODEL:-incident-agents-qwen35-4b}
   INCIDENT_AGENTS_AUTO_APPROVE_MAX_RISK: ${INCIDENT_AGENTS_AUTO_APPROVE_MAX_RISK:-none}
