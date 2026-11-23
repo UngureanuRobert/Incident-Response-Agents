@@ -164,7 +164,7 @@ services:
     container_name: incident-agents-lab-gateway
     restart: unless-stopped
     networks: [incident-agents]
-    ports: ["8081:8000"]
+    ports: ["127.0.0.1:8081:8000"]
     environment:
       <<: *lab-env
       SERVICE: gateway
@@ -338,7 +338,7 @@ services:
     container_name: incident-agents-lab-platform
     restart: unless-stopped
     networks: [incident-agents]
-    ports: ["8090:8090"]
+    ports: ["127.0.0.1:8090:8090"]
     command: ["uvicorn", "labplatform.main:app", "--host", "0.0.0.0", "--port", "8090", "--log-level", "warning"]
     environment:
       LAB_DATA_DIR: /data
@@ -407,7 +407,7 @@ services:
     container_name: incident-agents-prometheus
     restart: unless-stopped
     networks: [incident-agents]
-    ports: ["9090:9090"]
+    ports: ["127.0.0.1:9090:9090"]
     command:
       - --config.file=/etc/prometheus/prometheus.yml
       - --storage.tsdb.path=/prometheus
@@ -428,7 +428,7 @@ services:
     container_name: incident-agents-alertmanager
     restart: unless-stopped
     networks: [incident-agents]
-    ports: ["9093:9093"]
+    ports: ["127.0.0.1:9093:9093"]
     entrypoint: ["/bin/sh", "-c"]
     command:
       - sed "s/__INCIDENT_AGENTS_WEBHOOK_TOKEN__/$$INCIDENT_AGENTS_WEBHOOK_TOKEN/" /config/alertmanager.yml.tmpl > /tmp/alertmanager.yml && exec /bin/alertmanager --config.file=/tmp/alertmanager.yml --storage.path=/alertmanager
@@ -447,7 +447,7 @@ services:
     container_name: incident-agents-loki
     restart: unless-stopped
     networks: [incident-agents]
-    ports: ["3100:3100"]
+    ports: ["127.0.0.1:3100:3100"]
     command: ["-config.file=/etc/loki/loki.yml"]
     volumes:
       - ./infra/observability/loki/loki.yml:/etc/loki/loki.yml:ro
@@ -462,7 +462,7 @@ services:
     container_name: incident-agents-tempo
     restart: unless-stopped
     networks: [incident-agents]
-    ports: ["3200:3200"]
+    ports: ["127.0.0.1:3200:3200"]
     command: ["-config.file=/etc/tempo/tempo.yml"]
     user: "0"
     volumes:
@@ -478,7 +478,7 @@ services:
     container_name: incident-agents-alloy
     restart: unless-stopped
     networks: [incident-agents]
-    ports: ["12345:12345"]
+    ports: ["127.0.0.1:12345:12345"]
     command: ["run", "--server.http.listen-addr=0.0.0.0:12345", "--storage.path=/var/lib/alloy/data", "/etc/alloy/config.alloy"]
     volumes:
       - ./infra/observability/alloy/config.alloy:/etc/alloy/config.alloy:ro
@@ -493,7 +493,7 @@ services:
     container_name: incident-agents-grafana
     restart: unless-stopped
     networks: [incident-agents]
-    ports: ["3000:3000"]
+    ports: ["127.0.0.1:3000:3000"]
     environment:
       GF_AUTH_ANONYMOUS_ENABLED: "true"
       GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
@@ -517,7 +517,7 @@ services:
     container_name: incident-agents-db
     restart: unless-stopped
     networks: [incident-agents]
-    ports: ["5433:5432"]
+    ports: ["127.0.0.1:5433:5432"]
     environment:
       POSTGRES_DB: incident_agents
       POSTGRES_USER: incident_agents
@@ -540,7 +540,7 @@ services:
       context: .
       dockerfile: infra/docker/incident-agents.Dockerfile
     container_name: incident-agents-api
-    ports: ["8000:8000"]
+    ports: ["127.0.0.1:8000:8000"]
     command: ["incident-agents", "api"]
     volumes:
       - ./evals:/app/evals   # benchmark reports + recorded replay datasets

@@ -33,8 +33,8 @@ def load_env() -> dict[str, str]:
 
 
 ENV = load_env()
-LAB = os.getenv("LAB_URL", "http://localhost:8090")
-PROM = os.getenv("PROM_URL", "http://localhost:9090")
+LAB = os.getenv("LAB_URL", "http://127.0.0.1:8090")
+PROM = os.getenv("PROM_URL", "http://127.0.0.1:9090")
 ADMIN = {"Authorization": f"Bearer {ENV.get('LAB_ADMIN_TOKEN', '')}"}
 
 WATCH = {

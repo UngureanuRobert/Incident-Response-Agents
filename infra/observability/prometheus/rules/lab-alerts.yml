@@ -12,16 +12,14 @@ groups:
 
       # Prometheus starts before the services it watches, so the first seconds look like an
       # outage and the 1-minute rates carry those errors for another minute. The availability
-      # and latency alerts wait for the first 3 minutes after a Prometheus start. A fault in
-      # that window is reported late, not lost. "unless" keeps the alerts on if this series
-      # is ever missing.
-      - record: prometheus:uptime_seconds
-        expr: time() - process_start_time_seconds{job="observability", service="prometheus"}
-
+      # and latency alerts below wait for the first 3 minutes after a Prometheus start. Until
+      # its first scrape of itself the start time is the previous run's, so a sample older than
+      # 12 s counts as starting too. A fault in that window is reported late, not lost, and
+      # "unless" keeps the alerts on if the start time is ever missing.
       - alert: GatewayErrorRateHigh
         expr: |
           ((route:gateway_errors:rate1m / clamp_min(route:gateway_requests:rate1m, 0.01)) > 0.05 and route:gateway_requests:rate1m > 0.2)
-          unless on() (prometheus:uptime_seconds < 180)
+          unless on() ((time() - process_start_time_seconds{job="observability", service="prometheus"} < 180) or (time() - timestamp(process_start_time_seconds{job="observability", service="prometheus"}) > 12))
         for: 20s
         labels:
           severity: critical
@@ -39,7 +37,7 @@ groups:
             or (route:gateway_latency_p95:1m{route="/api/checkout"} > 1.8)
             or (route:gateway_latency_p95:1m{route="/api/orders"} > 0.3)
           )
-          unless on() (prometheus:uptime_seconds < 180)
+          unless on() ((time() - process_start_time_seconds{job="observability", service="prometheus"} < 180) or (time() - timestamp(process_start_time_seconds{job="observability", service="prometheus"}) > 12))
         for: 30s
         labels:
           severity: high
@@ -61,7 +59,7 @@ groups:
   - name: lab-runtime
     rules:
       - alert: LabServiceDown
-        expr: up{job="lab-services"} == 0 unless on() (prometheus:uptime_seconds < 180)
+        expr: up{job="lab-services"} == 0 unless on() ((time() - process_start_time_seconds{job="observability", service="prometheus"} < 180) or (time() - timestamp(process_start_time_seconds{job="observability", service="prometheus"}) > 12))
         for: 15s
         labels:
           severity: critical
@@ -78,7 +76,7 @@ groups:
           summary: "{{ $labels.workload }} restarted {{ $value | humanize }} times in 3 minutes"
 
       - alert: DatastoreDown
-        expr: ((redis_up == 0) or (pg_up == 0)) unless on() (prometheus:uptime_seconds < 180)
+        expr: ((redis_up == 0) or (pg_up == 0)) unless on() ((time() - process_start_time_seconds{job="observability", service="prometheus"} < 180) or (time() - timestamp(process_start_time_seconds{job="observability", service="prometheus"}) > 12))
         for: 15s
         labels:
           severity: critical

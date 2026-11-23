@@ -40,7 +40,7 @@ export function App() {
         {who && (
           <div className="row small muted">
             <span className="badge accent">planner: {who.planner}</span>
-            <span className="badge">LLM: {who.planner === "heuristic" ? "off" : "on"}</span>
+            <span className="badge">LLM: {who.planner === "heuristic" || who.llm_provider === "none" ? "off" : "on"}</span>
             <span className="badge">{who.identity.role}</span>
           </div>
         )}

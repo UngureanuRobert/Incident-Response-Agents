@@ -28,5 +28,5 @@ covers the measured startup with margin and stays below the 225-second warm-up o
 affected. A longer `for:` was rejected because it would delay detection of every real outage.
 
 The cost is that a fault in those 3 minutes is reported late, but it is not lost. The condition uses `unless`, so the alerts
-stay on if the uptime series is ever missing. On the live stack, a full restart raised no alert and no incident, and a
+stay on if the Prometheus start time is ever missing. On the live stack, a full restart raised no alert and no incident, and a
 service stopped afterwards opened an incident in about 35 seconds.

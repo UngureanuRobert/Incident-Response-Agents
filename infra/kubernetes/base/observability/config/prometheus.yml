@@ -43,12 +43,12 @@ scrape_configs:
   # ---------------------------------------------------------------- Incident Response Agents control plane
   - job_name: incident-agents
     static_configs:
-      - {targets: ["incident-agents-api.incident_agents.svc:8000"], labels: {service: incident-agents-api, env: incident-agents}}
-      - {targets: ["incident-agents-orchestrator.incident_agents.svc:9100"], labels: {service: incident-agents-orchestrator, env: incident-agents}}
-      - {targets: ["incident-agents-executor.incident_agents.svc:9100"], labels: {service: incident-agents-executor, env: incident-agents}}
+      - {targets: ["incident-agents-api.incident-agents.svc:8000"], labels: {service: incident-agents-api, env: incident-agents}}
+      - {targets: ["incident-agents-orchestrator.incident-agents.svc:9100"], labels: {service: incident-agents-orchestrator, env: incident-agents}}
+      - {targets: ["incident-agents-executor.incident-agents.svc:9100"], labels: {service: incident-agents-executor, env: incident-agents}}
   - job_name: incident-agents-workers
     dns_sd_configs:
-      - {names: ["incident-agents-worker-metrics.incident_agents.svc.cluster.local"], type: A, port: 9100, refresh_interval: 15s}
+      - {names: ["incident-agents-worker-metrics.incident-agents.svc.cluster.local"], type: A, port: 9100, refresh_interval: 15s}
     relabel_configs:
       - {target_label: service, replacement: incident-agents-worker}
       - {target_label: env, replacement: incident-agents}

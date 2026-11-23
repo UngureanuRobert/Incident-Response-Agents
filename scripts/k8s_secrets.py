@@ -27,7 +27,7 @@ def main() -> None:
         "observability.env": {"INCIDENT_AGENTS_WEBHOOK_TOKEN": env["INCIDENT_AGENTS_WEBHOOK_TOKEN"]},
         "incident-agents-common.env": {
             "INCIDENT_AGENTS_DB_PASSWORD": env["INCIDENT_AGENTS_DB_PASSWORD"],
-            "INCIDENT_AGENTS_DATABASE_URL": f"postgresql://incident_agents:{env['INCIDENT_AGENTS_DB_PASSWORD']}@incident-agents-db.incident_agents.svc:5432/incident-agents",
+            "INCIDENT_AGENTS_DATABASE_URL": f"postgresql://incident_agents:{env['INCIDENT_AGENTS_DB_PASSWORD']}@incident-agents-db.incident-agents.svc:5432/incident_agents",
             "LLM_API_KEY": env.get("LLM_API_KEY", ""),
             "OPENAI_API_KEY": env.get("OPENAI_API_KEY", ""),
         },

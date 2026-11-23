@@ -37,7 +37,7 @@ def admin_url() -> str:
     if os.getenv("INCIDENT_AGENTS_TEST_DATABASE_URL"):
         return os.environ["INCIDENT_AGENTS_TEST_DATABASE_URL"]
     password = _env_file().get("INCIDENT_AGENTS_DB_PASSWORD", "incident-agents")
-    return f"postgresql://incident_agents:{password}@localhost:5433/incident_agents"
+    return f"postgresql://incident_agents:{password}@127.0.0.1:5433/incident_agents"
 
 
 @pytest.fixture

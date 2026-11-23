@@ -11,7 +11,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="INCIDENT_AGENTS_", env_file=".env", extra="ignore")
 
-    database_url: str = "postgresql://incident_agents:incident_agents@localhost:5433/incident_agents"
+    database_url: str = "postgresql://incident_agents:incident_agents@127.0.0.1:5433/incident_agents"
     process_name: str = "incident-agents"
     metrics_port: int = 9100
 

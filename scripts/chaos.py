@@ -55,9 +55,9 @@ def load_env() -> dict[str, str]:
 
 
 ENV = load_env()
-API = httpx.Client(base_url="http://localhost:8000", headers={"X-API-Key": ENV.get("INCIDENT_AGENTS_ADMIN_KEY", "")}, timeout=30)
-LAB = httpx.Client(base_url="http://localhost:8090", headers={"Authorization": f"Bearer {ENV.get('LAB_ADMIN_TOKEN', '')}"}, timeout=120)
-PROM = httpx.Client(base_url="http://localhost:9090", timeout=10)
+API = httpx.Client(base_url="http://127.0.0.1:8000", headers={"X-API-Key": ENV.get("INCIDENT_AGENTS_ADMIN_KEY", "")}, timeout=30)
+LAB = httpx.Client(base_url="http://127.0.0.1:8090", headers={"Authorization": f"Bearer {ENV.get('LAB_ADMIN_TOKEN', '')}"}, timeout=120)
+PROM = httpx.Client(base_url="http://127.0.0.1:9090", timeout=10)
 
 
 def log(msg: str) -> None:

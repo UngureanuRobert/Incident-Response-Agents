@@ -14,7 +14,7 @@ route:
 receivers:
   - name: incident-agents
     webhook_configs:
-      - url: "http://incident-agents-api.incident_agents.svc:8000/v1/webhooks/alertmanager"
+      - url: "http://incident-agents-api.incident-agents.svc:8000/v1/webhooks/alertmanager"
         send_resolved: true
         max_alerts: 50
         http_config:
