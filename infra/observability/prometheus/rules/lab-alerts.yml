@@ -10,8 +10,18 @@ groups:
       - record: route:gateway_latency_p95:1m
         expr: histogram_quantile(0.95, sum by (le, route) (rate(http_server_duration_seconds_bucket{service="gateway", route=~"/api/.*"}[1m])))
 
+      # Prometheus starts before the services it watches, so the first seconds look like an
+      # outage and the 1-minute rates carry those errors for another minute. The availability
+      # and latency alerts wait for the first 3 minutes after a Prometheus start. A fault in
+      # that window is reported late, not lost. "unless" keeps the alerts on if this series
+      # is ever missing.
+      - record: prometheus:uptime_seconds
+        expr: time() - process_start_time_seconds{job="observability", service="prometheus"}
+
       - alert: GatewayErrorRateHigh
-        expr: (route:gateway_errors:rate1m / clamp_min(route:gateway_requests:rate1m, 0.01)) > 0.05 and route:gateway_requests:rate1m > 0.2
+        expr: |
+          ((route:gateway_errors:rate1m / clamp_min(route:gateway_requests:rate1m, 0.01)) > 0.05 and route:gateway_requests:rate1m > 0.2)
+          unless on() (prometheus:uptime_seconds < 180)
         for: 20s
         labels:
           severity: critical
@@ -23,10 +33,13 @@ groups:
 
       - alert: GatewayLatencyHigh
         expr: |
-          (route:gateway_latency_p95:1m{route=~"/api/products.*"} > 0.5)
-          or (route:gateway_latency_p95:1m{route="/api/login"} > 0.6)
-          or (route:gateway_latency_p95:1m{route="/api/checkout"} > 1.8)
-          or (route:gateway_latency_p95:1m{route="/api/orders"} > 0.3)
+          (
+            (route:gateway_latency_p95:1m{route=~"/api/products.*"} > 0.5)
+            or (route:gateway_latency_p95:1m{route="/api/login"} > 0.6)
+            or (route:gateway_latency_p95:1m{route="/api/checkout"} > 1.8)
+            or (route:gateway_latency_p95:1m{route="/api/orders"} > 0.3)
+          )
+          unless on() (prometheus:uptime_seconds < 180)
         for: 30s
         labels:
           severity: high
@@ -48,7 +61,7 @@ groups:
   - name: lab-runtime
     rules:
       - alert: LabServiceDown
-        expr: up{job="lab-services"} == 0
+        expr: up{job="lab-services"} == 0 unless on() (prometheus:uptime_seconds < 180)
         for: 15s
         labels:
           severity: critical
@@ -65,7 +78,7 @@ groups:
           summary: "{{ $labels.workload }} restarted {{ $value | humanize }} times in 3 minutes"
 
       - alert: DatastoreDown
-        expr: (redis_up == 0) or (pg_up == 0)
+        expr: ((redis_up == 0) or (pg_up == 0)) unless on() (prometheus:uptime_seconds < 180)
         for: 15s
         labels:
           severity: critical

@@ -18,3 +18,15 @@ appeared with decimals (27.3 incidents), because Prometheus `increase()` extrapo
 
 ## Consequences
 No signal was removed. The event-store gauges add three small read-only queries per scrape of the API.
+
+## Addendum: no false alarm at startup (2026-11-23)
+Prometheus starts about 30 seconds before the services it watches. Those seconds looked like an outage, and the 1-minute
+rates kept the failed requests for another minute, so `docker compose up` could open a false incident.
+
+The availability, latency and datastore alerts now wait for the first 3 minutes after a Prometheus start. Three minutes
+covers the measured startup with margin and stays below the 225-second warm-up of the benchmark, so scored runs are not
+affected. A longer `for:` was rejected because it would delay detection of every real outage.
+
+The cost is that a fault in those 3 minutes is reported late, but it is not lost. The condition uses `unless`, so the alerts
+stay on if the uptime series is ever missing. On the live stack, a full restart raised no alert and no incident, and a
+service stopped afterwards opened an incident in about 35 seconds.
