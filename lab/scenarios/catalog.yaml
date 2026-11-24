@@ -138,6 +138,36 @@ scenarios:
     steps:
       - {action: deploy, workload: checkout, version: "2.3.0"}
 
+  # ---- second held-out set (evals/cases/heldout-compound.yaml): two causes at once, so the first correct remediation
+  # succeeds and the incident continues.
+  surge_two_clients:
+    title: "two clients flood uncached product searches"
+    steps:
+      - action: loadgen
+        overlays: [{type: surge, client_id: scraper-5120, rps: 95}, {type: surge, client_id: partner-feed-42, rps: 75}]
+  surge_with_db_latency:
+    title: "a scraper floods searches while the payment -> database path slows down"
+    steps:
+      - action: loadgen
+        overlays: [{type: surge, client_id: scraper-6604, rps: 140}]
+      - {action: toxic, proxy: shopdb_payment, latency_ms: 300, jitter_ms: 30}
+  two_lock_jobs:
+    title: "two batch jobs hold locks at the same time"
+    steps:
+      - action: job
+        name: inventory-audit
+        actor: cron
+        sql: "BEGIN; UPDATE inventory SET updated_at = now() WHERE product_id % 2 = 0; SELECT pg_sleep(1800); COMMIT;"
+      - action: job
+        name: orders-compaction
+        actor: cron
+        sql: "BEGIN; LOCK TABLE orders IN EXCLUSIVE MODE; SELECT pg_sleep(1800); COMMIT;"
+  bad_release_with_provider_latency:
+    title: "checkout 2.2.0 regression while the payment provider slows down"
+    steps:
+      - {action: deploy, workload: checkout, version: "2.2.0"}
+      - {action: bank, latency_ms_min: 3000, latency_ms_max: 5000}
+
 noise:
   benign_deploy_catalog:
     title: "catalog 3.1.1 (log field rename)"

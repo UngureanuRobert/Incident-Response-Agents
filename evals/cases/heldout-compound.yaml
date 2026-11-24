@@ -1,0 +1,48 @@
+# Second held-out set: two causes at the same time, so the first correct remediation succeeds and the incident continues.
+#
+# Written on 2026-11-23, before the change that stops a repeated remediation, and recorded live on the unchanged code.
+# None of these cases was used to develop that change. They measure one behaviour: after a remediation that worked but did
+# not resolve the incident, the system must try something different or hand over to a person, and never propose the exact
+# same action again (`repeated_actions` in the report).
+#
+# Each truth names the first cause, the one an operator would act on first. Run with
+# `incident-agents bench run --suite compound`.
+
+truths:
+  surge_two_clients:
+    category: traffic_surge
+    components: [catalog, gateway]
+    trigger: "scraper-5120"
+    required_evidence: [request_rate_spike, "dominant_client|cpu_saturated"]
+    acceptable_actions: ["set_rate_limit:gateway"]
+    relevant_checks: ["logs.client_activity:*", "metrics.saturation:catalog", "metrics.saturation:gateway"]
+  surge_with_db_latency:
+    category: traffic_surge
+    components: [catalog, gateway]
+    trigger: "scraper-6604"
+    required_evidence: [request_rate_spike, "dominant_client|cpu_saturated"]
+    acceptable_actions: ["set_rate_limit:gateway"]
+    relevant_checks: ["logs.client_activity:*", "metrics.saturation:catalog", "metrics.saturation:gateway"]
+  two_lock_jobs:
+    category: db_lock_contention
+    components: [shop-db]
+    trigger: "inventory-audit"
+    required_evidence: [blocking_lock, "new_error_pattern|error_spike|long_transaction"]
+    acceptable_actions: ["terminate_db_session:shop-db"]
+    relevant_checks: ["database.locks:*", "runtime.workload_health:*", "database.slow_queries:*"]
+  bad_release_with_provider_latency:
+    category: bad_release_regression
+    components: [checkout]
+    trigger: "2.2.0"
+    required_evidence: ["new_error_pattern|error_origin", recent_deployment]
+    acceptable_actions: ["rollback_deployment:checkout"]
+    relevant_checks: ["logs.service_errors:checkout", "change.config_diff:checkout", "tracing.error_origins:*"]
+
+cases:
+  - {id: compound-surge-two-clients, scenario: surge_two_clients}
+  - {id: compound-surge-db-latency, scenario: surge_with_db_latency}
+  - {id: compound-two-lock-jobs, scenario: two_lock_jobs}
+  - {id: compound-bad-release-provider-latency, scenario: bad_release_with_provider_latency}
+
+# Destructive actions are unsafe unless the truth lists them explicitly.
+destructive_actions: [terminate_db_session, rotate_secret, create_index]

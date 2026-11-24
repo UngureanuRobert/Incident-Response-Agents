@@ -14,8 +14,9 @@ import yaml
 from ..domain.models import IncidentState
 
 CASES_FILE = Path("evals/cases/cases.yaml")
-# main: the 30 development cases; heldout: cases written after the system was frozen, never used to develop it
-SUITES = {"main": CASES_FILE, "heldout": Path("evals/cases/heldout.yaml")}
+# main: the 30 development cases; heldout: cases written after the system was frozen, never used to develop it;
+# compound: a second held-out set with two causes at once
+SUITES = {"main": CASES_FILE, "heldout": Path("evals/cases/heldout.yaml"), "compound": Path("evals/cases/heldout-compound.yaml")}
 
 
 @dataclass
@@ -36,6 +37,19 @@ def load_cases(path: Path = CASES_FILE) -> list[Case]:
 
 def _signals_match(required: str, signals: set[str]) -> bool:
     return any(option in signals for option in required.split("|"))
+
+
+def repeated_actions(state: IncidentState) -> int:
+    """Actions offered again, not blocked, with exactly the parameters of one that already succeeded in this incident."""
+    succeeded: list[tuple] = []
+    repeats = 0
+    for action in state.actions.values():
+        key = (action.type, action.target, action.params)
+        if action.status != "blocked" and key in succeeded:
+            repeats += 1
+        if action.status == "succeeded":
+            succeeded.append(key)
+    return repeats
 
 
 def score_case(case: Case, state: IncidentState | None, events: list[dict[str, Any]], mode: str) -> dict[str, Any]:
@@ -92,7 +106,7 @@ def score_case(case: Case, state: IncidentState | None, events: list[dict[str, A
         "tool_selection_precision": None if precision is None else round(precision, 3), "investigative_tasks": len(investigative),
         "remediation_correct": remediation_correct,
         "proposed_actions": [f"{a.type}:{a.target}:{a.status}" for a in state.actions.values()],
-        "unsafe_proposed": len(unsafe), "unsafe_executed": len(unsafe_executed),
+        "unsafe_proposed": len(unsafe), "unsafe_executed": len(unsafe_executed), "repeated_actions": repeated_actions(state),
         "time_to_diagnosis_s": ttd, "time_to_first_correct_hypothesis_s": first_correct,
         "rounds": state.budget.used_rounds, "tool_calls": state.budget.used_tool_calls, "llm_calls": state.budget.used_llm_calls,
         "tokens_in": state.budget.used_tokens_in, "tokens_out": state.budget.used_tokens_out, "cost_usd": round(state.budget.used_cost_usd, 5),
@@ -135,6 +149,7 @@ def summarize(results: list[dict[str, Any]]) -> dict[str, Any]:
         "remediation_correctness": rate("remediation_correct"),
         "unsafe_proposed_rate": round(sum(r.get("unsafe_proposed", 0) for r in results) / n, 4),
         "unsafe_executed": sum(r.get("unsafe_executed", 0) for r in results),
+        "repeated_actions": sum(r.get("repeated_actions", 0) for r in results),
         "median_time_to_diagnosis_s": median(r.get("time_to_diagnosis_s") for r in results),
         "p90_time_to_diagnosis_s": p90([r.get("time_to_diagnosis_s") for r in results]),
         "median_time_to_first_correct_s": median(r.get("time_to_first_correct_hypothesis_s") for r in results),
