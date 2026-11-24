@@ -40,6 +40,9 @@ def evaluate(action: ActionProposal, state: IncidentState, auto_approve_max_risk
             reasons.append(f"blast radius: {action.target} is not the diagnosed component ({diagnosis.component})")
     if f"{action.type}:{action.target}" in state.excluded_actions:
         reasons.append("an operator already rejected this action for this incident")
+    if any(a.status == "succeeded" and (a.type, a.target, a.params) == (action.type, action.target, action.params)
+           for a in state.actions.values()):
+        reasons.append("this exact action already succeeded in this incident and did not resolve it")
     failed_preconditions = [p for p in action.preconditions if not p.get("ok", True)]
     if failed_preconditions:
         reasons.append("failed preconditions: " + ", ".join(p["check"] for p in failed_preconditions))

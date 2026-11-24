@@ -228,6 +228,23 @@ repeats its known weaknesses:
 No mode proposed an unsafe action. Caveats: ten cases is a small sample, each ran once, and they were written by the
 same developer who built the system, knowing what its agents can observe.
 
+### Second held-out test: two causes at once (2026-11-23)
+
+A live traffic surge on a loaded laptop showed that, when a remediation worked but the incident went on, the planner could
+offer exactly the same action again. Stopping that changes how the system decides, so four new cases were written first,
+each with two causes at once, and recorded live on the unchanged code (`evals/cases/heldout-compound.yaml`,
+`--suite compound`). The fix (ADR-015) came after.
+
+| Four compound cases, live | Before the fix | After the fix |
+|---|---|---|
+| Incidents left waiting for an approval that changes nothing | 1 | 0 |
+| Actions offered again after they succeeded | 1 | 0 |
+| Root cause correct / remediation correct | 3 / 3 | 3 / 3 |
+| Unsafe actions | 0 | 0 |
+
+After the fix every compound case ends with a hand-over to a person and the reason. The 40 replays are unchanged. Replay
+cannot measure this fix, because it simulates the remediation, so the comparison is live and each case ran once.
+
 ## Repository map
 
 | Path | Contents |

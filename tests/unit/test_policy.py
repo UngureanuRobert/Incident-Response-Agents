@@ -1,5 +1,6 @@
 from incident_agents.actions.catalog import candidate_actions
 from incident_agents.domain.models import ActionProposal, Diagnosis
+from incident_agents.evals.scoring import repeated_actions
 from incident_agents.orchestrator.policy import evaluate
 
 from ..conftest import evidence as E
@@ -28,6 +29,38 @@ def test_blast_radius_blocks_actions_on_other_components():
 def test_database_restart_is_never_allowed():
     state = diagnosed(category="db_lock_contention", component="shop-db")
     assert evaluate(ActionProposal(type="restart_workload", target="shop-db"), state).decision == "blocked"
+
+
+def surge_with_action(status):
+    state = diagnosed(category="traffic_surge", component="catalog")
+    state.actions["A1"] = ActionProposal(id="A1", type="set_rate_limit", target="gateway", params={"client_id": "bot-1", "rps": 5}, status=status)
+    return state
+
+
+def test_an_action_that_succeeded_without_resolving_is_not_offered_again():
+    decision = evaluate(ActionProposal(type="set_rate_limit", target="gateway", params={"client_id": "bot-1", "rps": 5}), surge_with_action("succeeded"))
+    assert decision.decision == "blocked"
+    assert any("already succeeded" in r for r in decision.reasons)
+
+
+def test_the_same_action_on_something_else_is_still_allowed():
+    other_client = ActionProposal(type="set_rate_limit", target="gateway", params={"client_id": "bot-2", "rps": 5})
+    assert evaluate(other_client, surge_with_action("succeeded")).decision == "requires_approval"
+
+
+def test_an_action_that_never_ran_can_be_offered_again():
+    same = ActionProposal(type="set_rate_limit", target="gateway", params={"client_id": "bot-1", "rps": 5})
+    for status in ("expired", "failed"):
+        assert evaluate(same, surge_with_action(status)).decision == "requires_approval"
+
+
+def test_repeated_actions_are_counted():
+    state = surge_with_action("succeeded")
+    params = {"client_id": "bot-1", "rps": 5}
+    state.actions["A2"] = ActionProposal(id="A2", type="set_rate_limit", target="gateway", params=params, status="proposed")
+    assert repeated_actions(state) == 1
+    state.actions["A2"].status = "blocked"
+    assert repeated_actions(state) == 0
 
 
 def test_unknown_action_and_low_confidence_are_blocked():

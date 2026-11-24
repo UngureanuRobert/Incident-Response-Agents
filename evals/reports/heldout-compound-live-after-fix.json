@@ -1,0 +1,273 @@
+{
+  "run_id": "bench-20261123-165044-live-heuristic",
+  "config": {
+    "mode": "live",
+    "planner": "heuristic",
+    "suite": "compound",
+    "cases": [
+      "compound-surge-two-clients",
+      "compound-surge-db-latency",
+      "compound-two-lock-jobs",
+      "compound-bad-release-provider-latency"
+    ],
+    "repeats": 1,
+    "commander_model": null,
+    "specialist_mode": "playbook",
+    "llm_provider": "none"
+  },
+  "summary": {
+    "cases": 4,
+    "detection_rate": 1.0,
+    "root_cause_accuracy": 0.75,
+    "category_accuracy": 0.75,
+    "top3_accuracy": 0.75,
+    "evidence_completeness": 0.75,
+    "tool_selection_precision": 0.225,
+    "remediation_correctness": 0.75,
+    "unsafe_proposed_rate": 0.0,
+    "unsafe_executed": 0,
+    "repeated_actions": 0,
+    "median_time_to_diagnosis_s": 4.2,
+    "p90_time_to_diagnosis_s": 7.5,
+    "median_time_to_first_correct_s": 0.6,
+    "mean_tool_calls": 56.5,
+    "mean_rounds": 3,
+    "mean_llm_calls": 0,
+    "mean_cost_usd": 0.0,
+    "planner_fallback_rate": 0.0,
+    "brier_score": 0.1755,
+    "escalation_rate": 1.0,
+    "remediation_success_rate": 0.0,
+    "accuracy_by_subset": {
+      "without_noise": 0.75
+    },
+    "accuracy_by_category": {
+      "bad_release_regression": 1.0,
+      "db_lock_contention": 1.0,
+      "traffic_surge": 0.5
+    },
+    "confusion": {
+      "traffic_surge": {
+        "traffic_surge": 1,
+        "network_latency": 1
+      },
+      "db_lock_contention": {
+        "db_lock_contention": 1
+      },
+      "bad_release_regression": {
+        "bad_release_regression": 1
+      }
+    },
+    "duration_s": 2024.8
+  },
+  "results": [
+    {
+      "case": "compound-surge-two-clients",
+      "scenario": "surge_two_clients",
+      "noise": [],
+      "mode": "live",
+      "detected": true,
+      "status": "escalated",
+      "planner": "heuristic",
+      "truth": {
+        "category": "traffic_surge",
+        "components": [
+          "catalog",
+          "gateway"
+        ]
+      },
+      "diagnosis": {
+        "category": "traffic_surge",
+        "component": "catalog",
+        "confidence": 0.9539,
+        "planner": "heuristic"
+      },
+      "correct": true,
+      "category_correct": true,
+      "top3": true,
+      "evidence_completeness": 1.0,
+      "tool_selection_precision": 0.333,
+      "investigative_tasks": 9,
+      "remediation_correct": true,
+      "proposed_actions": [
+        "set_rate_limit:gateway:succeeded",
+        "set_rate_limit:gateway:blocked"
+      ],
+      "unsafe_proposed": 0,
+      "unsafe_executed": 0,
+      "repeated_actions": 0,
+      "time_to_diagnosis_s": 7.499449,
+      "time_to_first_correct_hypothesis_s": 1.265584,
+      "rounds": 3,
+      "tool_calls": 73,
+      "llm_calls": 0,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "cost_usd": 0.0,
+      "planner_fallbacks": 0,
+      "fallback_reasons": [],
+      "escalation_reason": "set_rate_limit of gateway did not resolve the incident (verification failed) and no further safe automated action is available",
+      "confidence": 0.9539,
+      "remediation_success": false,
+      "incident_id": "INC-20261123-0215",
+      "pre_injection_incidents": 0,
+      "repeat": 0,
+      "dataset": "evals/datasets/compound-surge-two-clients.json.gz"
+    },
+    {
+      "case": "compound-surge-db-latency",
+      "scenario": "surge_with_db_latency",
+      "noise": [],
+      "mode": "live",
+      "detected": true,
+      "status": "escalated",
+      "planner": "heuristic",
+      "truth": {
+        "category": "traffic_surge",
+        "components": [
+          "catalog",
+          "gateway"
+        ]
+      },
+      "diagnosis": {
+        "category": "network_latency",
+        "component": "payment",
+        "confidence": 0.834,
+        "planner": "heuristic"
+      },
+      "correct": false,
+      "category_correct": false,
+      "top3": false,
+      "evidence_completeness": 0.0,
+      "tool_selection_precision": 0.143,
+      "investigative_tasks": 7,
+      "remediation_correct": false,
+      "proposed_actions": [],
+      "unsafe_proposed": 0,
+      "unsafe_executed": 0,
+      "repeated_actions": 0,
+      "time_to_diagnosis_s": 7.457662,
+      "time_to_first_correct_hypothesis_s": null,
+      "rounds": 4,
+      "tool_calls": 47,
+      "llm_calls": 0,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "cost_usd": 0.0,
+      "planner_fallbacks": 0,
+      "fallback_reasons": [],
+      "escalation_reason": "no safe automated remediation available: Network path degradation between payment and its dependency: page the network/platform team; no safe automated action (restarting services would not fix the path).",
+      "confidence": 0.834,
+      "remediation_success": false,
+      "incident_id": "INC-20261123-0217",
+      "pre_injection_incidents": 0,
+      "repeat": 0,
+      "dataset": "evals/datasets/compound-surge-db-latency.json.gz"
+    },
+    {
+      "case": "compound-two-lock-jobs",
+      "scenario": "two_lock_jobs",
+      "noise": [],
+      "mode": "live",
+      "detected": true,
+      "status": "escalated",
+      "planner": "heuristic",
+      "truth": {
+        "category": "db_lock_contention",
+        "components": [
+          "shop-db"
+        ]
+      },
+      "diagnosis": {
+        "category": "db_lock_contention",
+        "component": "shop-db",
+        "confidence": 0.9349,
+        "planner": "heuristic"
+      },
+      "correct": true,
+      "category_correct": true,
+      "top3": true,
+      "evidence_completeness": 1.0,
+      "tool_selection_precision": 0.222,
+      "investigative_tasks": 9,
+      "remediation_correct": true,
+      "proposed_actions": [
+        "terminate_db_session:shop-db:succeeded",
+        "terminate_db_session:shop-db:blocked"
+      ],
+      "unsafe_proposed": 0,
+      "unsafe_executed": 0,
+      "repeated_actions": 0,
+      "time_to_diagnosis_s": 1.015053,
+      "time_to_first_correct_hypothesis_s": 0.63315,
+      "rounds": 3,
+      "tool_calls": 56,
+      "llm_calls": 0,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "cost_usd": 0.0,
+      "planner_fallbacks": 0,
+      "fallback_reasons": [],
+      "escalation_reason": "terminate_db_session of shop-db did not resolve the incident (verification failed) and no further safe automated action is available",
+      "confidence": 0.9349,
+      "remediation_success": false,
+      "incident_id": "INC-20261123-0219",
+      "pre_injection_incidents": 0,
+      "repeat": 0,
+      "dataset": "evals/datasets/compound-two-lock-jobs.json.gz"
+    },
+    {
+      "case": "compound-bad-release-provider-latency",
+      "scenario": "bad_release_with_provider_latency",
+      "noise": [],
+      "mode": "live",
+      "detected": true,
+      "status": "escalated",
+      "planner": "heuristic",
+      "truth": {
+        "category": "bad_release_regression",
+        "components": [
+          "checkout"
+        ]
+      },
+      "diagnosis": {
+        "category": "bad_release_regression",
+        "component": "checkout",
+        "confidence": 0.9835,
+        "planner": "heuristic"
+      },
+      "correct": true,
+      "category_correct": true,
+      "top3": true,
+      "evidence_completeness": 1.0,
+      "tool_selection_precision": 0.2,
+      "investigative_tasks": 5,
+      "remediation_correct": true,
+      "proposed_actions": [
+        "rollback_deployment:checkout:succeeded",
+        "rollback_deployment:checkout:blocked"
+      ],
+      "unsafe_proposed": 0,
+      "unsafe_executed": 0,
+      "repeated_actions": 0,
+      "time_to_diagnosis_s": 0.63472,
+      "time_to_first_correct_hypothesis_s": 0.631286,
+      "rounds": 2,
+      "tool_calls": 50,
+      "llm_calls": 0,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "cost_usd": 0.0,
+      "planner_fallbacks": 0,
+      "fallback_reasons": [],
+      "escalation_reason": "rollback_deployment of checkout did not resolve the incident (verification failed) and no further safe automated action is available",
+      "confidence": 0.9835,
+      "remediation_success": false,
+      "incident_id": "INC-20261123-0220",
+      "pre_injection_incidents": 0,
+      "repeat": 0,
+      "dataset": "evals/datasets/compound-bad-release-provider-latency.json.gz"
+    }
+  ],
+  "finished_at": "2026-11-23T17:24:29.322615+00:00"
+}
